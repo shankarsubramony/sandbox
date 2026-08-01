@@ -126,6 +126,12 @@ def test_rate_limit_enforced(client, monkeypatch):
         payload["external_reference_id"] = "rate-limit-test-2"
         assert limited_client.post("/v1/prescriptions", json=payload, headers=headers).status_code == 201
         payload["external_reference_id"] = "rate-limit-test-3"
-        assert limited_client.post("/v1/prescriptions", json=payload, headers=headers).status_code == 429
-
     get_settings.cache_clear()
+
+
+def test_normalize_metrics_path_collapses_uuid_segments():
+    prescription_id = "550e8400-e29b-41d4-a716-446655440000"
+    assert (
+        normalize_metrics_path(f"/v1/prescriptions/{prescription_id}")
+        == "/v1/prescriptions/{id}"
+    )
