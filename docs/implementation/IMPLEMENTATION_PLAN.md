@@ -1,0 +1,316 @@
+# Implementation Plan — Stage 3 (Revised)
+## Speciality Pharmacy Prescription Processing System
+
+**Date:** 2026-08-01  
+**Version:** 2.0 — Gated phase delivery  
+**Status:** Approved — Phase 1 complete, awaiting approval for Phase 2  
+**Prerequisites:** Architecture v1.2 approved | Rules v1.0.0 approved
+
+---
+
+## 1. Objective
+
+Build the prescription processing pipeline **one phase at a time**. Each phase is implemented, documented, tested, and **presented for your approval** before the next phase begins.
+
+**Success statement (final phase):** Provider submits prescription → validation → coverage/PA → pharmacist approval → CRM handoff.
+
+---
+
+## 2. Gated Delivery Model
+
+```mermaid
+flowchart LR
+    P1[Phase 1 Intake] -->|approve| P2[Phase 2 Validation]
+    P2 -->|approve| P3[Phase 3 Patient]
+    P3 -->|approve| P4[Phase 4 Audit and Rules]
+    P4 -->|approve| P5[Phase 5 Eligibility and PA]
+    P5 -->|approve| P6[Phase 6 Review and Shipping]
+    P6 -->|approve| P7[Phase 7 Pipeline Coordinator]
+    P7 -->|approve| P8[Phase 8 Pharmacist UI]
+```
+
+### Rules of engagement
+
+1. **One phase at a time** — only the current phase is implemented; no skipping ahead.
+2. **Document first, code second** — each phase begins with a phase document defining scope, APIs, tests, and success criteria.
+3. **Minimal shared libs** — each phase introduces only the libraries it needs; no upfront build of all libs.
+4. **Approval gate** — phase completes with a demo + phase completion report; you approve before the next phase starts.
+5. **Observability from Phase 1** — every service ships with structured logging, tracing, and metrics (critical NFR).
+
+### Approval workflow (every phase)
+
+```
+1. Publish phase document (docs/implementation/phases/PHASE_N_*.md)
+2. Implement phase scope
+3. Run phase tests (unit + integration for that phase)
+4. Publish phase completion report (docs/implementation/phases/PHASE_N_COMPLETION.md)
+5. Demo / walkthrough
+6. You reply: "Phase N approved" → next phase begins
+           or: "Phase N changes:" → revise and re-submit
+```
+
+---
+
+## 3. Phase Overview
+
+| Phase | Name | Delivers | Depends On | Est. |
+|-------|------|----------|------------|------|
+| **1** | **Intake** | Accept prescriptions via API + folder; persist JSON | — | 3 days |
+| 2 | Validation | Deterministic rule-based prescription validation | Phase 1 | 3 days |
+| 3 | Patient | Find-or-create patient profiles | Phase 1 | 2 days |
+| 4 | Audit & Rules | Audit trail + rule set management | Phases 1–3 | 2 days |
+| 5 | Eligibility & PA | PBM mocks, coverage check, prior authorization | Phases 1–4 | 4 days |
+| 6 | Review & Shipping | Pharmacist review APIs, shipping/CRM handoff | Phases 1–5 | 4 days |
+| 7 | Pipeline Coordinator | End-to-end orchestration, HITL pause/resume | Phases 1–6 | 5 days |
+| 8 | Pharmacist UI | React SPA for review queue and approve/reject | Phase 6–7 | 4 days |
+
+**Total estimated: ~27 working days** — but delivered incrementally with approval gates between each phase.
+
+---
+
+## 4. Phase 1 — Intake (CURRENT)
+
+> **This is the first and only phase authorized for implementation until you approve it.**
+
+### Scope
+
+| In scope | Out of scope (later phases) |
+|----------|----------------------------|
+| Minimal monorepo scaffold | Validation, patient, eligibility, PA |
+| Intake-only shared libs | Pipeline coordinator |
+| Prescription Intake Service (port 8001) | Pharmacist UI |
+| Dual intake: POST API + folder watcher | Mock PBMs, CRM |
+| Quarantine → validate schema → persist | Full observability stack (minimal logging/metrics only) |
+| Idempotent submission | Audit service |
+
+### Phase document
+
+[phases/PHASE_1_INTAKE.md](phases/PHASE_1_INTAKE.md)
+
+### Libraries introduced (Phase 1 only)
+
+| Library | Scope in Phase 1 |
+|---------|------------------|
+| `libs/schemas/` | Prescription, Patient, Drug, Prescriber, Therapy models only |
+| `libs/json_repository/` | Atomic JSON read/write with file locking |
+| `libs/observability/` | Structured logging, correlation ID middleware, basic `/metrics` |
+| `libs/auth/` | Provider API key validation only (no JWT yet) |
+
+### Success criteria
+
+- [ ] `POST /v1/prescriptions` accepts valid JSON, returns `prescription_id` + status `RECEIVED`
+- [ ] Dropping a `.json` file in `data/intake/incoming/` is ingested within 5 seconds
+- [ ] Invalid files quarantined then moved to `failed/` with error reason
+- [ ] Duplicate `external_reference_id` returns existing prescription (idempotent)
+- [ ] Prescriptions persisted to `data/prescriptions/{id}.json`
+- [ ] Structured logs include `correlation_id`, `prescription_id`; no PHI in logs
+- [ ] `GET /health`, `GET /ready`, `GET /metrics` respond
+- [ ] Phase unit + integration tests pass
+- [ ] Phase completion report published
+
+### Approval
+
+Reply **"Phase 1 approved"** to begin Phase 2 (Validation).
+
+---
+
+## 5. Phase 2 — Validation (blocked until Phase 1 approved)
+
+### Scope
+
+- `libs/rules_engine/` — rule evaluator + context enrichment (NPI Luhn, DEA, NDC, age, duplicate flag)
+- Validation Service (port 8003)
+- Evaluate `prescription_validation_v1` rules against persisted prescriptions
+- Store validation results in `data/validation/`
+
+### Success criteria
+
+- All 5 sample prescriptions produce expected outcomes (see `config/rules/sample_prescriptions.json`)
+- REJECTED prescriptions include reason array
+- DUPLICATE_SUSPECTED flagged as WARNING, not rejected
+
+### Phase document
+
+Created at phase start: `phases/PHASE_2_VALIDATION.md`
+
+---
+
+## 6. Phase 3 — Patient (blocked until Phase 2 approved)
+
+### Scope
+
+- Patient Service (port 8004)
+- Find-or-create by last_name + DOB + sex
+- Persist to `data/patients/`
+
+### Success criteria
+
+- New patient created when no match
+- Existing patient returned on match
+- MATCH_CONFLICT flagged when ambiguous
+
+---
+
+## 7. Phase 4 — Audit & Rules (blocked until Phase 3 approved)
+
+### Scope
+
+- Audit Service (port 8010) — HMAC-signed append-only log
+- Rules Engine Service (port 8002) — rule set CRUD/management
+- Full observability stack (OTel Collector, Prometheus, Grafana, Jaeger)
+
+### Success criteria
+
+- Audit hash chain verifies
+- Rule sets loadable via API
+- Grafana dashboard shows intake + validation metrics
+
+---
+
+## 8. Phase 5 — Eligibility & PA (blocked until Phase 4 approved)
+
+### Scope
+
+- Mock PBMs (8101–8103) + Mock CRM (8104)
+- Eligibility Orchestrator (8005)
+- Prior Auth Service (8006)
+
+### Success criteria
+
+- PBM fan-out returns aggregated coverage in <2s
+- PA required for Humira; not required for Lisinopril
+- Mock PA auto-approves after 30s
+
+---
+
+## 9. Phase 6 — Review & Shipping (blocked until Phase 5 approved)
+
+### Scope
+
+- Pharmacist Review Service (8007) — queue, approve/reject with If-Match
+- Shipping & CRM Handoff (8008) — outbox, idempotent handoff
+- `libs/auth/` expanded — pharmacist JWT, service JWT
+- `libs/outbox/` — write-ahead intent pattern
+
+### Success criteria
+
+- Review approve/reject is concurrency-safe (409 on stale version)
+- Shipping handoff is idempotent; UNKNOWN outcome reconcilable
+
+---
+
+## 10. Phase 7 — Pipeline Coordinator (blocked until Phase 6 approved)
+
+### Scope
+
+- Pipeline Coordinator (8009)
+- Wires all services into end-to-end workflow
+- Outbox, checkpointing, HITL pause/resume, retry, reconcile
+
+### Success criteria
+
+- POST prescription → full pipeline → SHIPPED (API-only, no UI)
+- Validation failure halts pipeline
+- Audit trail complete for every transition
+- **This phase delivers the core success statement minus UI**
+
+---
+
+## 11. Phase 8 — Pharmacist UI (blocked until Phase 7 approved)
+
+### Scope
+
+- React SPA (Vite + TypeScript) on port 3000
+- Login, Review Queue, Review Detail, History
+- E2E: login → approve → pipeline completes → SHIPPED
+
+### Success criteria
+
+- Pharmacist approves prescription via browser
+- Full end-to-end success statement achieved
+
+---
+
+## 12. Shared Standards (apply to every phase)
+
+### Service template
+
+```
+services/{name}/
+├── Dockerfile
+├── app/
+│   ├── main.py
+│   ├── routes/v1.py
+│   ├── services/{domain}.py
+│   └── repositories/json_repo.py
+└── tests/
+```
+
+### Definition of Done (every phase)
+
+- [ ] Phase document published before coding
+- [ ] Uses shared libs introduced in that phase (no ad-hoc duplicates)
+- [ ] Structured logs, `/metrics`, correlation ID propagation
+- [ ] `GET /health` and `GET /ready`
+- [ ] Unit tests for business logic
+- [ ] Integration test demonstrating phase success criteria
+- [ ] Phase completion report published
+- [ ] Docker service added to `docker-compose.yml` (incremental per phase)
+
+### Docker Compose (grows per phase)
+
+Phase 1 starts with intake only. Each approved phase adds its service(s) to `docker-compose.yml`. Full stack reached at Phase 7–8.
+
+---
+
+## 13. Documentation Structure
+
+```
+docs/implementation/
+├── IMPLEMENTATION_PLAN.md          # This file — master plan
+├── README.md
+└── phases/
+    ├── PHASE_1_INTAKE.md           # Published — ready to implement
+    ├── PHASE_1_COMPLETION.md       # Published after Phase 1 done
+    ├── PHASE_2_VALIDATION.md       # Created when Phase 2 starts
+    ├── PHASE_2_COMPLETION.md
+    └── ...
+```
+
+---
+
+## 14. Timeline (gated)
+
+| Phase | Est. Duration | Starts When |
+|-------|---------------|-------------|
+| 1 — Intake | 3 days | **Now** |
+| 2 — Validation | 3 days | Phase 1 approved |
+| 3 — Patient | 2 days | Phase 2 approved |
+| 4 — Audit & Rules | 2 days | Phase 3 approved |
+| 5 — Eligibility & PA | 4 days | Phase 4 approved |
+| 6 — Review & Shipping | 4 days | Phase 5 approved |
+| 7 — Coordinator | 5 days | Phase 6 approved |
+| 8 — UI | 4 days | Phase 7 approved |
+
+Timeline pauses at each approval gate — actual calendar time depends on review turnaround.
+
+---
+
+## 15. Current Status
+
+| Phase | Status |
+|-------|--------|
+| 1 — Intake | **Complete** — [completion report](phases/PHASE_1_COMPLETION.md) |
+| 2 — Validation | Blocked — Phase 1 approval |
+| 3–8 | Blocked on prior phase approval |
+
+---
+
+## 16. Next Steps
+
+1. **Review:** [PHASE_1_COMPLETION.md](phases/PHASE_1_COMPLETION.md)
+2. **Approve:** Reply "Phase 1 approved" to begin Phase 2 (Validation)
+
+---
+
+*Revised 2026-08-01 — Gated phase delivery with Intake first*

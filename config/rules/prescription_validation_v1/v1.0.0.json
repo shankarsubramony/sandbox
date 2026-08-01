@@ -1,0 +1,445 @@
+{
+  "rule_set_id": "prescription_validation_v1",
+  "version": "1.0.0",
+  "description": "Deterministic prescription authenticity and completeness validation for speciality pharmacy intake",
+  "effective_date": "2026-08-01",
+  "context_enrichment": [
+    "_derived.patient.age_from_dob",
+    "_derived.prescriber.npi_luhn_valid",
+    "_derived.prescriber.dea_format_valid",
+    "_derived.drug.ndc_format_valid",
+    "_derived.written_date_days_ago",
+    "_derived.written_date_in_future",
+    "_derived.is_duplicate_suspected",
+    "_derived.titration_schedule_valid"
+  ],
+  "rules": [
+    {
+      "rule_id": "REQ_PATIENT_FIRST_NAME",
+      "description": "Patient first name is required",
+      "category": "completeness",
+      "condition": { "field": "patient.first_name", "operator": "exists" },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Patient first name is required"
+    },
+    {
+      "rule_id": "REQ_PATIENT_LAST_NAME",
+      "description": "Patient last name is required",
+      "category": "completeness",
+      "condition": { "field": "patient.last_name", "operator": "exists" },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Patient last name is required"
+    },
+    {
+      "rule_id": "REQ_PATIENT_DOB",
+      "description": "Patient date of birth is required",
+      "category": "completeness",
+      "condition": { "field": "patient.date_of_birth", "operator": "exists" },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Patient date of birth is required"
+    },
+    {
+      "rule_id": "FMT_PATIENT_DOB",
+      "description": "Patient date of birth must be YYYY-MM-DD format",
+      "category": "format",
+      "condition": {
+        "field": "patient.date_of_birth",
+        "operator": "matches_regex",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Patient date of birth must be in YYYY-MM-DD format"
+    },
+    {
+      "rule_id": "REQ_PATIENT_SEX",
+      "description": "Patient sex is required",
+      "category": "completeness",
+      "condition": { "field": "patient.sex", "operator": "exists" },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Patient sex is required"
+    },
+    {
+      "rule_id": "FMT_PATIENT_SEX",
+      "description": "Patient sex must be M, F, or U",
+      "category": "format",
+      "condition": {
+        "field": "patient.sex",
+        "operator": "in_list",
+        "values": ["M", "F", "U"]
+      },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Patient sex must be M (Male), F (Female), or U (Unknown)"
+    },
+    {
+      "rule_id": "CLIN_PATIENT_AGE_MIN",
+      "description": "Patient must be at least 1 year old",
+      "category": "clinical",
+      "condition": {
+        "field": "_derived.patient.age_from_dob",
+        "operator": "greater_than_or_equal",
+        "value": 0
+      },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Patient age cannot be negative (check date of birth)"
+    },
+    {
+      "rule_id": "CLIN_PATIENT_AGE_MAX",
+      "description": "Patient age must not exceed 120 years",
+      "category": "clinical",
+      "condition": {
+        "field": "_derived.patient.age_from_dob",
+        "operator": "less_than_or_equal",
+        "value": 120
+      },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Patient age exceeds 120 years — verify date of birth"
+    },
+    {
+      "rule_id": "REQ_THERAPY_NAME",
+      "description": "Therapy name is required",
+      "category": "completeness",
+      "condition": { "field": "therapy.name", "operator": "exists" },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Therapy name is required"
+    },
+    {
+      "rule_id": "REQ_THERAPY_INDICATION",
+      "description": "Therapy indication is required for speciality pharmacy",
+      "category": "completeness",
+      "condition": { "field": "therapy.indication", "operator": "exists" },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Therapy indication is required"
+    },
+    {
+      "rule_id": "REQ_DRUG_NAME",
+      "description": "Drug name is required",
+      "category": "completeness",
+      "condition": { "field": "drug.name", "operator": "exists" },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Drug name is required"
+    },
+    {
+      "rule_id": "REQ_DRUG_NDC",
+      "description": "Drug NDC is required",
+      "category": "completeness",
+      "condition": { "field": "drug.ndc", "operator": "exists" },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Drug NDC (National Drug Code) is required"
+    },
+    {
+      "rule_id": "FMT_DRUG_NDC",
+      "description": "Drug NDC must be valid 11-digit format",
+      "category": "format",
+      "condition": {
+        "field": "_derived.drug.ndc_format_valid",
+        "operator": "equals",
+        "value": true
+      },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Drug NDC must be a valid 11-digit National Drug Code"
+    },
+    {
+      "rule_id": "REQ_DRUG_STRENGTH",
+      "description": "Drug strength is required",
+      "category": "completeness",
+      "condition": { "field": "drug.strength", "operator": "exists" },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Drug strength is required"
+    },
+    {
+      "rule_id": "REQ_DRUG_DOSAGE_FORM",
+      "description": "Drug dosage form is required",
+      "category": "completeness",
+      "condition": { "field": "drug.dosage_form", "operator": "exists" },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Drug dosage form is required"
+    },
+    {
+      "rule_id": "REQ_DRUG_QUANTITY",
+      "description": "Drug quantity is required",
+      "category": "completeness",
+      "condition": { "field": "drug.quantity", "operator": "exists" },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Drug quantity is required"
+    },
+    {
+      "rule_id": "CLIN_DRUG_QUANTITY_POSITIVE",
+      "description": "Drug quantity must be greater than zero",
+      "category": "clinical",
+      "condition": {
+        "field": "drug.quantity",
+        "operator": "greater_than",
+        "value": 0
+      },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Drug quantity must be greater than zero"
+    },
+    {
+      "rule_id": "REQ_DRUG_DAYS_SUPPLY",
+      "description": "Days supply is required",
+      "category": "completeness",
+      "condition": { "field": "drug.days_supply", "operator": "exists" },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Days supply is required"
+    },
+    {
+      "rule_id": "CLIN_DAYS_SUPPLY_POSITIVE",
+      "description": "Days supply must be between 1 and 365",
+      "category": "clinical",
+      "condition": {
+        "operator": "and",
+        "conditions": [
+          { "field": "drug.days_supply", "operator": "greater_than", "value": 0 },
+          { "field": "drug.days_supply", "operator": "less_than_or_equal", "value": 365 }
+        ]
+      },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Days supply must be between 1 and 365"
+    },
+    {
+      "rule_id": "REQ_DRUG_DIRECTIONS",
+      "description": "Directions for use (SIG) are required",
+      "category": "completeness",
+      "condition": { "field": "drug.directions", "operator": "exists" },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Directions for use (SIG) are required"
+    },
+    {
+      "rule_id": "CLIN_TITRATION_SCHEDULE",
+      "description": "Titration schedule required when drug is titration type",
+      "category": "clinical",
+      "condition": {
+        "operator": "or",
+        "conditions": [
+          { "field": "drug.is_titration", "operator": "equals", "value": false },
+          { "field": "drug.is_titration", "operator": "equals", "value": null },
+          {
+            "operator": "and",
+            "conditions": [
+              { "field": "drug.is_titration", "operator": "equals", "value": true },
+              { "field": "_derived.titration_schedule_valid", "operator": "equals", "value": true }
+            ]
+          }
+        ]
+      },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Titration schedule is required when is_titration is true and must contain at least one dose step"
+    },
+    {
+      "rule_id": "REQ_PRESCRIBER_NPI",
+      "description": "Prescriber NPI is required",
+      "category": "completeness",
+      "condition": { "field": "prescriber.npi", "operator": "exists" },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Prescriber NPI (National Provider Identifier) is required"
+    },
+    {
+      "rule_id": "FMT_PRESCRIBER_NPI",
+      "description": "Prescriber NPI must be 10 digits and pass Luhn check",
+      "category": "format",
+      "condition": {
+        "operator": "and",
+        "conditions": [
+          {
+            "field": "prescriber.npi",
+            "operator": "matches_regex",
+            "pattern": "^\\d{10}$"
+          },
+          {
+            "field": "_derived.prescriber.npi_luhn_valid",
+            "operator": "equals",
+            "value": true
+          }
+        ]
+      },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Prescriber NPI must be a valid 10-digit identifier with correct checksum"
+    },
+    {
+      "rule_id": "REQ_PRESCRIBER_DEA",
+      "description": "Prescriber DEA number is required for controlled/substance prescriptions",
+      "category": "completeness",
+      "condition": { "field": "prescriber.dea", "operator": "exists" },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Prescriber DEA number is required"
+    },
+    {
+      "rule_id": "FMT_PRESCRIBER_DEA",
+      "description": "Prescriber DEA number must be valid format",
+      "category": "format",
+      "condition": {
+        "field": "_derived.prescriber.dea_format_valid",
+        "operator": "equals",
+        "value": true
+      },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Prescriber DEA number must be a valid format (e.g., AB1234567)"
+    },
+    {
+      "rule_id": "REQ_PRESCRIBER_NAME",
+      "description": "Prescriber first and last name are required",
+      "category": "completeness",
+      "condition": {
+        "operator": "and",
+        "conditions": [
+          { "field": "prescriber.first_name", "operator": "exists" },
+          { "field": "prescriber.last_name", "operator": "exists" }
+        ]
+      },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Prescriber first and last name are required"
+    },
+    {
+      "rule_id": "REQ_PRESCRIBER_PHONE",
+      "description": "Prescriber phone number is required",
+      "category": "completeness",
+      "condition": { "field": "prescriber.phone", "operator": "exists" },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Prescriber phone number is required"
+    },
+    {
+      "rule_id": "FMT_PRESCRIBER_PHONE",
+      "description": "Prescriber phone must be valid format",
+      "category": "format",
+      "condition": {
+        "field": "prescriber.phone",
+        "operator": "matches_regex",
+        "pattern": "^\\+?[1-9]\\d{9,14}$"
+      },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Prescriber phone must be a valid phone number (10-15 digits)"
+    },
+    {
+      "rule_id": "REQ_PRESCRIBER_ADDRESS",
+      "description": "Prescriber address is required",
+      "category": "completeness",
+      "condition": {
+        "operator": "and",
+        "conditions": [
+          { "field": "prescriber.address.line1", "operator": "exists" },
+          { "field": "prescriber.address.city", "operator": "exists" },
+          { "field": "prescriber.address.state", "operator": "exists" },
+          { "field": "prescriber.address.zip", "operator": "exists" }
+        ]
+      },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Complete prescriber address (line1, city, state, zip) is required"
+    },
+    {
+      "rule_id": "FMT_PRESCRIBER_STATE",
+      "description": "Prescriber state must be valid US state code",
+      "category": "format",
+      "condition": {
+        "field": "prescriber.address.state",
+        "operator": "matches_regex",
+        "pattern": "^[A-Z]{2}$"
+      },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Prescriber state must be a 2-letter US state code"
+    },
+    {
+      "rule_id": "FMT_PRESCRIBER_ZIP",
+      "description": "Prescriber ZIP must be valid format",
+      "category": "format",
+      "condition": {
+        "field": "prescriber.address.zip",
+        "operator": "matches_regex",
+        "pattern": "^\\d{5}(-\\d{4})?$"
+      },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Prescriber ZIP must be 5 digits or ZIP+4 format"
+    },
+    {
+      "rule_id": "REQ_WRITTEN_DATE",
+      "description": "Prescription written date is required",
+      "category": "completeness",
+      "condition": { "field": "written_date", "operator": "exists" },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Prescription written date is required"
+    },
+    {
+      "rule_id": "FMT_WRITTEN_DATE",
+      "description": "Written date must be YYYY-MM-DD format",
+      "category": "format",
+      "condition": {
+        "field": "written_date",
+        "operator": "matches_regex",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Written date must be in YYYY-MM-DD format"
+    },
+    {
+      "rule_id": "TEMP_WRITTEN_DATE_NOT_FUTURE",
+      "description": "Written date cannot be in the future",
+      "category": "temporal",
+      "condition": {
+        "field": "_derived.written_date_in_future",
+        "operator": "equals",
+        "value": false
+      },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Prescription written date cannot be in the future"
+    },
+    {
+      "rule_id": "TEMP_WRITTEN_DATE_NOT_EXPIRED",
+      "description": "Prescription must not be older than 365 days",
+      "category": "temporal",
+      "condition": {
+        "field": "_derived.written_date_days_ago",
+        "operator": "less_than_or_equal",
+        "value": 365
+      },
+      "severity": "ERROR",
+      "action": "REJECT",
+      "message": "Prescription is expired (written more than 365 days ago)"
+    },
+    {
+      "rule_id": "DUP_SUSPECTED",
+      "description": "Flag suspected duplicate prescription for pharmacist review",
+      "category": "duplicate",
+      "condition": {
+        "field": "_derived.is_duplicate_suspected",
+        "operator": "equals",
+        "value": true
+      },
+      "severity": "WARNING",
+      "action": "FLAG",
+      "message": "Duplicate prescription suspected — same patient, drug, prescriber, and written date within 30-day window"
+    }
+  ]
+}
