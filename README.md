@@ -43,10 +43,10 @@ cp test_fixtures/humira_rx.json data/intake/incoming/rx-001.json
 
 | Stage | Document | Status |
 |-------|----------|--------|
-| 1 — Architecture | [docs/architecture/](docs/architecture/) | Approved (v1.2) |
-| 2 — Rules | [docs/rules/](docs/rules/) | Approved (v1.0.0) |
-| 3 — Implementation Plan | [docs/implementation/](docs/implementation/) | Approved (gated) |
-| Phase 1 — Intake | [docs/implementation/phases/PHASE_1_COMPLETION.md](docs/implementation/phases/PHASE_1_COMPLETION.md) | **Complete** |
+| 1 — Architecture | [PR #1](https://github.com/shankarsubramony/sandbox/pull/1) (`docs/architecture/`) | Approved (v1.2) |
+| 2 — Rules | [PR #1](https://github.com/shankarsubramony/sandbox/pull/1) (`config/rules/`) | Approved (v1.0.0) |
+| 3 — Implementation Plan | [PR #1](https://github.com/shankarsubramony/sandbox/pull/1) (`docs/implementation/`) | Approved (gated) |
+| Phase 1 — Intake | [PHASE_1_COMPLETION.md](docs/implementation/phases/PHASE_1_COMPLETION.md) | **Complete** |
 
 ## Tech Stack
 

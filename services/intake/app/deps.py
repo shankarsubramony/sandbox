@@ -10,9 +10,8 @@ def get_api_key_auth() -> ApiKeyAuth:
     return ApiKeyAuth(get_settings().api_keys)
 
 
-def get_rate_limiter() -> RateLimiter:
-    settings = get_settings()
-    return RateLimiter(settings.rate_limit_per_minute)
+def get_rate_limiter(request: Request) -> RateLimiter:
+    return request.app.state.rate_limiter
 
 
 def get_repository() -> PrescriptionRepository:

@@ -62,9 +62,9 @@ class FolderWatcherService:
                 key = f"{path.name}:{path.stat().st_mtime_ns}"
                 if key in seen:
                     continue
-                seen.add(key)
                 try:
                     self._process_file(path)
+                    seen.add(key)
                 except Exception as exc:
                     logger.error(
                         "prescription.folder.failed",

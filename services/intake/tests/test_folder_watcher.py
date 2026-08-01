@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from app.repositories.prescription_repo import PrescriptionRepository
 from app.services.folder_watcher import FolderWatcherService
 
@@ -73,3 +75,35 @@ def test_folder_invalid_json_failed(tmp_data_dir: Path):
     assert failed.exists()
     assert error_file.exists()
     assert repo.list_all() == []
+
+
+def test_folder_watcher_retries_after_transient_failure(tmp_data_dir: Path, monkeypatch):
+    repo = PrescriptionRepository(tmp_data_dir / "prescriptions")
+    watcher = FolderWatcherService(tmp_data_dir / "intake", repo, poll_interval=0.01)
+
+    incoming = tmp_data_dir / "intake" / "incoming" / "retry-rx.json"
+    incoming.write_text(json.dumps({"invalid": "payload"}), encoding="utf-8")
+
+    calls = {"count": 0}
+    original = watcher._process_file
+
+    def flaky_process(path: Path) -> None:
+        calls["count"] += 1
+        if calls["count"] == 1:
+            raise RuntimeError("transient watcher error")
+        original(path)
+
+    monkeypatch.setattr(watcher, "_process_file", flaky_process)
+
+    watcher.start()
+    try:
+        for _ in range(200):
+            if calls["count"] >= 2:
+                break
+            import time
+
+            time.sleep(0.01)
+    finally:
+        watcher.stop()
+
+    assert calls["count"] >= 2

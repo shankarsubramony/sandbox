@@ -22,6 +22,15 @@ logger = get_logger(__name__)
 router = APIRouter(prefix="/v1/prescriptions")
 
 
+def _parse_correlation_uuid(correlation_id: str | None) -> UUID | None:
+    if not correlation_id:
+        return None
+    try:
+        return UUID(correlation_id)
+    except ValueError:
+        return None
+
+
 @router.post("", response_model=PrescriptionResponse)
 async def create_prescription(
     payload: PrescriptionInput,
@@ -34,22 +43,11 @@ async def create_prescription(
     rate_limiter.check(provider_api_key_id)
 
     correlation_id = getattr(request.state, "correlation_id", None)
-    correlation_uuid = UUID(correlation_id) if correlation_id else None
+    correlation_uuid = _parse_correlation_uuid(correlation_id)
 
     idempotency_key = compute_idempotency_key(
         provider_api_key_id, payload.external_reference_id
     )
-    if idempotency_key:
-        existing = repository.find_by_idempotency_key(idempotency_key)
-        if existing:
-            logger.info(
-                "prescription.idempotent_hit",
-                prescription_id=str(existing.prescription_id),
-                correlation_id=correlation_id,
-            )
-            INTAKE_FILES_TOTAL.labels(channel="api", result="idempotent").inc()
-            response.status_code = status.HTTP_200_OK
-            return to_response(existing, idempotent_replay=True)
 
     record = normalize_prescription(
         payload,
@@ -57,16 +55,25 @@ async def create_prescription(
         received_via=ReceivedVia.API,
         correlation_id=correlation_uuid,
     )
-    repository.save(record)
+    saved, created = repository.save_with_idempotency(record, idempotency_key)
+    if not created:
+        logger.info(
+            "prescription.idempotent_hit",
+            prescription_id=str(saved.prescription_id),
+            correlation_id=correlation_id,
+        )
+        INTAKE_FILES_TOTAL.labels(channel="api", result="idempotent").inc()
+        response.status_code = status.HTTP_200_OK
+        return to_response(saved, idempotent_replay=True)
     logger.info(
         "prescription.received",
-        prescription_id=str(record.prescription_id),
-        correlation_id=str(record.correlation_id),
+        prescription_id=str(saved.prescription_id),
+        correlation_id=str(saved.correlation_id),
         received_via="api",
     )
     INTAKE_FILES_TOTAL.labels(channel="api", result="processed").inc()
     response.status_code = status.HTTP_201_CREATED
-    return to_response(record)
+    return to_response(saved)
 
 
 @router.get("/{prescription_id}", response_model=PrescriptionRecord)

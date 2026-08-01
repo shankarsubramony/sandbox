@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from app.config import get_settings
 from conftest import HUMIRA_RX
 
 
@@ -78,3 +79,48 @@ def test_health_ready_metrics(client):
     metrics = client.get("/metrics")
     assert metrics.status_code == 200
     assert b"http_requests_total" in metrics.content
+
+
+def test_invalid_correlation_id_does_not_crash(client):
+    response = client.post(
+        "/v1/prescriptions",
+        json=HUMIRA_RX,
+        headers={
+            "X-API-Key": "dev-provider-key",
+            "X-Correlation-ID": "not-a-valid-uuid",
+        },
+    )
+    assert response.status_code == 201
+
+
+def test_payload_too_large_rejected(client):
+    response = client.post(
+        "/v1/prescriptions",
+        json=HUMIRA_RX,
+        headers={
+            "X-API-Key": "dev-provider-key",
+            "Content-Length": str(2 * 1024 * 1024),
+        },
+    )
+    assert response.status_code == 413
+    assert response.json()["error_code"] == "PAYLOAD_TOO_LARGE"
+
+
+def test_rate_limit_enforced(client, monkeypatch):
+    monkeypatch.setenv("RATE_LIMIT_PER_MINUTE", "2")
+    get_settings.cache_clear()
+
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    with TestClient(create_app()) as limited_client:
+        headers = {"X-API-Key": "dev-provider-key"}
+        payload = {**HUMIRA_RX, "external_reference_id": "rate-limit-test"}
+        assert limited_client.post("/v1/prescriptions", json=payload, headers=headers).status_code == 201
+        payload["external_reference_id"] = "rate-limit-test-2"
+        assert limited_client.post("/v1/prescriptions", json=payload, headers=headers).status_code == 201
+        payload["external_reference_id"] = "rate-limit-test-3"
+        assert limited_client.post("/v1/prescriptions", json=payload, headers=headers).status_code == 429
+
+    get_settings.cache_clear()

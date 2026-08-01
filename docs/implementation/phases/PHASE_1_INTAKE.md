@@ -307,7 +307,7 @@ prescription.folder.failed
 
 ### Test data
 
-Use samples from `config/rules/sample_prescriptions.json` (valid Humira prescription).
+Use samples from `test_fixtures/humira_rx.json` (valid Humira prescription).
 
 ---
 
@@ -338,7 +338,7 @@ make up
 curl -X POST http://localhost:8001/v1/prescriptions \
   -H "Content-Type: application/json" \
   -H "X-API-Key: dev-provider-key" \
-  -d @config/rules/sample_prescriptions.json  # extract first sample
+  -d @test_fixtures/humira_rx.json
 
 # Verify persisted
 curl http://localhost:8001/v1/prescriptions/{prescription_id} \

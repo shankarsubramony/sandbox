@@ -6,11 +6,13 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from libs.auth.api_key import RateLimiter
 from libs.observability.logging import configure_logging, get_logger
 from libs.observability.metrics import metrics_response
 from libs.observability.middleware import CorrelationIdMiddleware, MetricsMiddleware
 
 from app.config import get_settings
+from app.middleware import MaxBodySizeMiddleware
 from app.repositories.prescription_repo import PrescriptionRepository
 from app.routes.v1 import router as prescriptions_router
 from app.services.folder_watcher import FolderWatcherService
@@ -44,8 +46,10 @@ def create_app() -> FastAPI:
     configure_logging(settings.service_name, settings.log_level)
 
     app = FastAPI(title="Prescription Intake Service", version="0.1.0", lifespan=lifespan)
+    app.state.rate_limiter = RateLimiter(settings.rate_limit_per_minute)
     app.add_middleware(MetricsMiddleware, service_name=settings.service_name)
     app.add_middleware(CorrelationIdMiddleware)
+    app.add_middleware(MaxBodySizeMiddleware)
     app.include_router(prescriptions_router)
 
     @app.exception_handler(StarletteHTTPException)
