@@ -76,12 +76,31 @@ class FolderWatcherService:
                 seen.clear()
             time.sleep(self.poll_interval)
 
+    def _move_to_failed(self, source: Path, filename: str, exc: Exception) -> None:
+        error_path = self.failed / f"{filename}.error.json"
+        error_path.write_text(
+            json.dumps({"filename": filename, "error": str(exc)}, indent=2),
+            encoding="utf-8",
+        )
+        failed_path = self.failed / filename
+        os.replace(source, failed_path)
+        logger.warning(
+            "prescription.folder.failed",
+            filename=filename,
+            error=str(exc),
+        )
+        INTAKE_FILES_TOTAL.labels(channel="folder", result="failed").inc()
+
     def _process_file(self, path: Path) -> None:
         filename = path.name
-        validate_filename(filename)
-        if path.is_symlink():
-            raise ValueError("Symlinks are not allowed")
-        validate_file_size(path)
+        try:
+            validate_filename(filename)
+            if path.is_symlink():
+                raise ValueError("Symlinks are not allowed")
+            validate_file_size(path)
+        except Exception as exc:
+            self._move_to_failed(path, filename, exc)
+            return
 
         quarantine_path = self.quarantine / filename
         os.replace(path, quarantine_path)
@@ -121,19 +140,7 @@ class FolderWatcherService:
             )
             INTAKE_FILES_TOTAL.labels(channel="folder", result="processed").inc()
         except Exception as exc:
-            error_path = self.failed / f"{filename}.error.json"
-            error_path.write_text(
-                json.dumps({"filename": filename, "error": str(exc)}, indent=2),
-                encoding="utf-8",
-            )
-            failed_path = self.failed / filename
-            os.replace(quarantine_path, failed_path)
-            logger.warning(
-                "prescription.folder.failed",
-                filename=filename,
-                error=str(exc),
-            )
-            INTAKE_FILES_TOTAL.labels(channel="folder", result="failed").inc()
+            self._move_to_failed(quarantine_path, filename, exc)
 
     def process_file_sync(self, path: Path) -> None:
         """Process a single file synchronously (used in tests)."""

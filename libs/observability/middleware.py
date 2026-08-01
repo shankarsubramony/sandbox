@@ -1,3 +1,4 @@
+import re
 import time
 import uuid
 from collections.abc import Callable
@@ -14,7 +15,15 @@ from libs.observability.metrics import (
 )
 
 CORRELATION_HEADER = "X-Correlation-ID"
+UUID_PATH_SEGMENT = re.compile(
+    r"/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+    re.IGNORECASE,
+)
 logger = get_logger(__name__)
+
+
+def normalize_metrics_path(path: str) -> str:
+    return UUID_PATH_SEGMENT.sub("/{id}", path)
 
 
 class CorrelationIdMiddleware(BaseHTTPMiddleware):
@@ -36,7 +45,7 @@ class MetricsMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         method = request.method
-        path = request.url.path
+        path = normalize_metrics_path(request.url.path)
         HTTP_REQUESTS_IN_FLIGHT.labels(service=self.service_name).inc()
         start = time.perf_counter()
         status_code = 500

@@ -64,6 +64,11 @@ def create_app() -> FastAPI:
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
         correlation_id = getattr(request.state, "correlation_id", None)
+        logger.warning(
+            "request.validation_failed",
+            correlation_id=correlation_id,
+            error_count=len(exc.errors()),
+        )
         return JSONResponse(
             status_code=422,
             content={
@@ -71,7 +76,6 @@ def create_app() -> FastAPI:
                 "error_category": "NON_RETRYABLE",
                 "message": "Request validation failed",
                 "correlation_id": correlation_id,
-                "details": {"errors": exc.errors()},
             },
         )
 

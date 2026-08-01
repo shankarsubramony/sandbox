@@ -4,6 +4,7 @@ import pytest
 
 from app.config import get_settings
 from conftest import HUMIRA_RX
+from libs.observability.middleware import normalize_metrics_path
 
 
 def test_api_key_required(client):
@@ -30,6 +31,10 @@ def test_schema_rejects_missing_patient(client):
         headers={"X-API-Key": "dev-provider-key"},
     )
     assert response.status_code == 422
+    body = response.json()
+    assert body["error_code"] == "VALIDATION_ERROR"
+    assert "details" not in body
+    assert "errors" not in body
 
 
 def test_post_prescription_persists(client, tmp_data_dir):

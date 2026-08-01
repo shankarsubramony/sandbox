@@ -77,6 +77,20 @@ def test_folder_invalid_json_failed(tmp_data_dir: Path):
     assert repo.list_all() == []
 
 
+def test_folder_invalid_filename_moved_to_failed(tmp_data_dir: Path):
+    repo = PrescriptionRepository(tmp_data_dir / "prescriptions")
+    watcher = FolderWatcherService(tmp_data_dir / "intake", repo)
+
+    incoming = tmp_data_dir / "intake" / "incoming" / "bad rx.json"
+    incoming.write_text("{}", encoding="utf-8")
+
+    watcher._process_file(incoming)
+
+    failed = tmp_data_dir / "intake" / "failed" / "bad rx.json"
+    assert failed.exists()
+    assert not incoming.exists()
+
+
 def test_folder_watcher_retries_after_transient_failure(tmp_data_dir: Path, monkeypatch):
     repo = PrescriptionRepository(tmp_data_dir / "prescriptions")
     watcher = FolderWatcherService(tmp_data_dir / "intake", repo, poll_interval=0.01)
