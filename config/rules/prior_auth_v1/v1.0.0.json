@@ -1,0 +1,313 @@
+{
+  "rule_set_id": "prior_auth_v1",
+  "version": "1.0.0",
+  "description": "Prior authorization requirement rules for speciality pharmacy drugs. Drug-keyed: if prescribed drug matches a listed specialty biologic or high-cost therapy, prior authorization is required.",
+  "effective_date": "2026-08-01",
+  "context_enrichment": [
+    "_derived.drug.ndc_normalized",
+    "_derived.drug.therapeutic_class",
+    "_derived.drug.name_normalized"
+  ],
+  "pa_drug_catalog": {
+    "description": "Reference catalog of drugs requiring PA — used for documentation and mock PBM alignment",
+    "categories": {
+      "biologic_tnf_inhibitor": {
+        "description": "TNF inhibitor biologics for autoimmune conditions",
+        "drugs": [
+          { "name": "Humira", "generic": "adalimumab", "ndc_prefix": "0074" },
+          { "name": "Enbrel", "generic": "etanercept", "ndc_prefix": "5840" },
+          { "name": "Remicade", "generic": "infliximab", "ndc_prefix": "5789" },
+          { "name": "Cimzia", "generic": "certolizumab", "ndc_prefix": "5047" },
+          { "name": "Simponi", "generic": "golimumab", "ndc_prefix": "5789" }
+        ]
+      },
+      "biologic_il_inhibitor": {
+        "description": "Interleukin inhibitor biologics",
+        "drugs": [
+          { "name": "Stelara", "generic": "ustekinumab", "ndc_prefix": "5789" },
+          { "name": "Cosentyx", "generic": "secukinumab", "ndc_prefix": "0078" },
+          { "name": "Taltz", "generic": "ixekizumab", "ndc_prefix": "0002" },
+          { "name": "Skyrizi", "generic": "risankizumab", "ndc_prefix": "0007" },
+          { "name": "Tremfya", "generic": "guselkumab", "ndc_prefix": "5789" }
+        ]
+      },
+      "biologic_other": {
+        "description": "Other specialty biologics",
+        "drugs": [
+          { "name": "Otezla", "generic": "apremilast", "ndc_prefix": "5551" },
+          { "name": "Xeljanz", "generic": "tofacitinib", "ndc_prefix": "0069" },
+          { "name": "Rinvoq", "generic": "upadacitinib", "ndc_prefix": "0007" }
+        ]
+      },
+      "specialty_oncology": {
+        "description": "Specialty oncology agents",
+        "drugs": [
+          { "name": "Keytruda", "generic": "pembrolizumab", "ndc_prefix": "0006" },
+          { "name": "Opdivo", "generic": "nivolumab", "ndc_prefix": "0003" },
+          { "name": "Revlimid", "generic": "lenalidomide", "ndc_prefix": "5957" }
+        ]
+      },
+      "specialty_hepatitis_hiv": {
+        "description": "Specialty antiviral therapies",
+        "drugs": [
+          { "name": "Epclusa", "generic": "sofosbuvir/velpatasvir", "ndc_prefix": "6195" },
+          { "name": "Mavyret", "generic": "glecaprevir/pibrentasvir", "ndc_prefix": "0007" },
+          { "name": "Biktarvy", "generic": "bictegravir/emtricitabine/tenofovir", "ndc_prefix": "6195" }
+        ]
+      },
+      "specialty_ms": {
+        "description": "Multiple sclerosis specialty therapies",
+        "drugs": [
+          { "name": "Ocrevus", "generic": "ocrelizumab", "ndc_prefix": "5024" },
+          { "name": "Tecfidera", "generic": "dimethyl fumarate", "ndc_prefix": "6440" },
+          { "name": "Kesimpta", "generic": "ofatumumab", "ndc_prefix": "0007" }
+        ]
+      }
+    }
+  },
+  "rules": [
+    {
+      "rule_id": "PA_BIOLOGIC_TNF_INHIBITOR",
+      "description": "Prior authorization required for TNF inhibitor biologics",
+      "category": "prior_auth",
+      "condition": {
+        "operator": "or",
+        "conditions": [
+          {
+            "field": "_derived.drug.name_normalized",
+            "operator": "in_list",
+            "values": ["humira", "enbrel", "remicade", "cimzia", "simponi", "adalimumab", "etanercept", "infliximab", "certolizumab", "golimumab"]
+          },
+          {
+            "field": "_derived.drug.therapeutic_class",
+            "operator": "equals",
+            "value": "biologic_tnf_inhibitor"
+          }
+        ]
+      },
+      "severity": "INFO",
+      "action": "REQUIRE_PA",
+      "message": "Prior authorization required: TNF inhibitor biologic therapy",
+      "pa_details": {
+        "category": "biologic_tnf_inhibitor",
+        "typical_turnaround_days": 3,
+        "documentation_required": ["diagnosis_code", "prior_treatment_failure", "lab_results"]
+      }
+    },
+    {
+      "rule_id": "PA_BIOLOGIC_IL_INHIBITOR",
+      "description": "Prior authorization required for interleukin inhibitor biologics",
+      "category": "prior_auth",
+      "condition": {
+        "operator": "or",
+        "conditions": [
+          {
+            "field": "_derived.drug.name_normalized",
+            "operator": "in_list",
+            "values": ["stelara", "cosentyx", "taltz", "skyrizi", "tremfya", "ustekinumab", "secukinumab", "ixekizumab", "risankizumab", "guselkumab"]
+          },
+          {
+            "field": "_derived.drug.therapeutic_class",
+            "operator": "equals",
+            "value": "biologic_il_inhibitor"
+          }
+        ]
+      },
+      "severity": "INFO",
+      "action": "REQUIRE_PA",
+      "message": "Prior authorization required: interleukin inhibitor biologic therapy",
+      "pa_details": {
+        "category": "biologic_il_inhibitor",
+        "typical_turnaround_days": 3,
+        "documentation_required": ["diagnosis_code", "prior_treatment_failure", "lab_results"]
+      }
+    },
+    {
+      "rule_id": "PA_BIOLOGIC_JAK_INHIBITOR",
+      "description": "Prior authorization required for JAK inhibitor therapies",
+      "category": "prior_auth",
+      "condition": {
+        "operator": "or",
+        "conditions": [
+          {
+            "field": "_derived.drug.name_normalized",
+            "operator": "in_list",
+            "values": ["otezla", "xeljanz", "rinvoq", "apremilast", "tofacitinib", "upadacitinib"]
+          },
+          {
+            "field": "_derived.drug.therapeutic_class",
+            "operator": "equals",
+            "value": "biologic_jak_inhibitor"
+          }
+        ]
+      },
+      "severity": "INFO",
+      "action": "REQUIRE_PA",
+      "message": "Prior authorization required: JAK inhibitor therapy",
+      "pa_details": {
+        "category": "biologic_jak_inhibitor",
+        "typical_turnaround_days": 5,
+        "documentation_required": ["diagnosis_code", "prior_treatment_failure", "tb_screening", "lab_results"]
+      }
+    },
+    {
+      "rule_id": "PA_SPECIALTY_ONCOLOGY",
+      "description": "Prior authorization required for specialty oncology agents",
+      "category": "prior_auth",
+      "condition": {
+        "operator": "or",
+        "conditions": [
+          {
+            "field": "_derived.drug.name_normalized",
+            "operator": "in_list",
+            "values": ["keytruda", "opdivo", "revlimid", "pembrolizumab", "nivolumab", "lenalidomide"]
+          },
+          {
+            "field": "_derived.drug.therapeutic_class",
+            "operator": "equals",
+            "value": "specialty_oncology"
+          }
+        ]
+      },
+      "severity": "INFO",
+      "action": "REQUIRE_PA",
+      "message": "Prior authorization required: specialty oncology therapy",
+      "pa_details": {
+        "category": "specialty_oncology",
+        "typical_turnaround_days": 5,
+        "documentation_required": ["diagnosis_code", "staging_info", "prior_treatment_history", "prescriber_specialty"]
+      }
+    },
+    {
+      "rule_id": "PA_SPECIALTY_HEPATITIS_HIV",
+      "description": "Prior authorization required for specialty antiviral therapies",
+      "category": "prior_auth",
+      "condition": {
+        "operator": "or",
+        "conditions": [
+          {
+            "field": "_derived.drug.name_normalized",
+            "operator": "in_list",
+            "values": ["epclusa", "mavyret", "biktarvy", "sofosbuvir", "glecaprevir", "bictegravir"]
+          },
+          {
+            "field": "_derived.drug.therapeutic_class",
+            "operator": "equals",
+            "value": "specialty_hepatitis_hiv"
+          }
+        ]
+      },
+      "severity": "INFO",
+      "action": "REQUIRE_PA",
+      "message": "Prior authorization required: specialty antiviral therapy",
+      "pa_details": {
+        "category": "specialty_hepatitis_hiv",
+        "typical_turnaround_days": 2,
+        "documentation_required": ["diagnosis_code", "viral_load", "genotype", "prior_treatment_history"]
+      }
+    },
+    {
+      "rule_id": "PA_SPECIALTY_MS",
+      "description": "Prior authorization required for multiple sclerosis specialty therapies",
+      "category": "prior_auth",
+      "condition": {
+        "operator": "or",
+        "conditions": [
+          {
+            "field": "_derived.drug.name_normalized",
+            "operator": "in_list",
+            "values": ["ocrevus", "tecfidera", "kesimpta", "ocrelizumab", "dimethyl fumarate", "ofatumumab"]
+          },
+          {
+            "field": "_derived.drug.therapeutic_class",
+            "operator": "equals",
+            "value": "specialty_ms"
+          }
+        ]
+      },
+      "severity": "INFO",
+      "action": "REQUIRE_PA",
+      "message": "Prior authorization required: multiple sclerosis specialty therapy",
+      "pa_details": {
+        "category": "specialty_ms",
+        "typical_turnaround_days": 3,
+        "documentation_required": ["diagnosis_code", "mri_results", "prior_treatment_history", "edss_score"]
+      }
+    },
+    {
+      "rule_id": "PA_HIGH_COST_NDC_PREFIX",
+      "description": "Prior authorization required for NDC prefixes associated with specialty formulary",
+      "category": "prior_auth",
+      "condition": {
+        "field": "_derived.drug.ndc_normalized",
+        "operator": "matches_regex",
+        "pattern": "^(0002|0003|0006|0007|0024|0045|0059|0069|0074|0078|5024|5047|5551|5789|5840|5957|6195|6440)"
+      },
+      "severity": "INFO",
+      "action": "REQUIRE_PA",
+      "message": "Prior authorization required: drug NDC matches specialty formulary prefix",
+      "pa_details": {
+        "category": "specialty_formulary_ndc",
+        "typical_turnaround_days": 3,
+        "documentation_required": ["diagnosis_code"]
+      }
+    },
+    {
+      "rule_id": "PA_TITRATION_DRUG",
+      "description": "Prior authorization required for titration drugs (complex dosing regimens)",
+      "category": "prior_auth",
+      "condition": {
+        "field": "drug.is_titration",
+        "operator": "equals",
+        "value": true
+      },
+      "severity": "INFO",
+      "action": "REQUIRE_PA",
+      "message": "Prior authorization required: titration drug with complex dosing schedule",
+      "pa_details": {
+        "category": "titration_therapy",
+        "typical_turnaround_days": 3,
+        "documentation_required": ["diagnosis_code", "titration_schedule", "prescriber_specialty"]
+      }
+    },
+    {
+      "rule_id": "PA_DAYS_SUPPLY_OVER_90",
+      "description": "Prior authorization required for days supply exceeding 90 days",
+      "category": "prior_auth",
+      "condition": {
+        "field": "drug.days_supply",
+        "operator": "greater_than",
+        "value": 90
+      },
+      "severity": "INFO",
+      "action": "REQUIRE_PA",
+      "message": "Prior authorization required: days supply exceeds 90 days",
+      "pa_details": {
+        "category": "extended_days_supply",
+        "typical_turnaround_days": 2,
+        "documentation_required": ["diagnosis_code", "clinical_justification"]
+      }
+    },
+    {
+      "rule_id": "PA_NOT_REQUIRED_DEFAULT",
+      "description": "Default: prior authorization not required if no other PA rule matched",
+      "category": "prior_auth",
+      "condition": {
+        "field": "drug.name",
+        "operator": "exists"
+      },
+      "severity": "INFO",
+      "action": "NOT_APPLICABLE",
+      "message": "Prior authorization not required for this drug",
+      "priority": -1,
+      "note": "Evaluated only when no REQUIRE_PA rule has matched. Lowest priority fallback."
+    }
+  ],
+  "evaluation_logic": {
+    "description": "PA evaluation order and combination rules",
+    "match_mode": "any_require_pa",
+    "explanation": "If ANY rule with action REQUIRE_PA matches, PA is required. PBM prior_auth_required flag is OR-combined with rule result (either triggers PA). Default NOT_APPLICABLE rule is fallback only.",
+    "pbm_override": "If PBM response includes prior_auth_required=true, PA is required regardless of drug rules",
+    "combined_logic": "PA_REQUIRED = (any_rule_matched_require_pa) OR (pbm.prior_auth_required == true)"
+  }
+}
