@@ -1,0 +1,19 @@
+services:
+  intake:
+    build:
+      context: .
+      dockerfile: services/intake/Dockerfile
+    ports:
+      - "8001:8001"
+    environment:
+      SERVICE_NAME: intake-service
+      DATA_DIR: /data
+      PROVIDER_API_KEYS: dev-provider-key
+      LOG_LEVEL: INFO
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
