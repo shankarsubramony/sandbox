@@ -2,7 +2,7 @@
 ## Speciality Pharmacy Prescription Processing System
 
 **Date:** 2026-08-01  
-**Version:** 2.1 — Gated phase delivery + Phase 9 MCP  
+**Version:** 2.2 — Gated phase delivery + Phase 9 MCP + code readability standard  
 **Status:** Phase 2 complete — awaiting approval for Phase 3  
 **Prerequisites:** Architecture v1.2 approved | Rules v1.0.0 approved
 
@@ -37,6 +37,7 @@ flowchart LR
 3. **Minimal shared libs** — each phase introduces only the libraries it needs; no upfront build of all libs.
 4. **Approval gate** — phase completes with a demo + phase completion report; you approve before the next phase starts.
 5. **Observability from Phase 1** — every service ships with structured logging, tracing, and metrics (critical NFR).
+6. **Maximum code explanation** — every phase ships heavily commented code readable by non-developers (see §12).
 
 ### Approval workflow (every phase)
 
@@ -250,10 +251,77 @@ services/{name}/
 └── tests/
 ```
 
+### Code readability and comments (mandatory — every phase)
+
+**Goal:** A stakeholder with **no programming background** should be able to open any source file and understand *what it does* and *why it exists* without asking a developer.
+
+This is a **non-functional requirement** equal in priority to observability. Comments are not optional polish — they are part of the deliverable.
+
+#### What to comment
+
+| Location | Requirement |
+|----------|-------------|
+| **Every file** | Module-level docstring: purpose, role in the pipeline, inputs/outputs in plain English |
+| **Every class** | One-line summary + what it represents in the business domain (e.g. "Stores validation results as JSON files") |
+| **Every public function/method** | Docstring: what it does, parameters in plain language, return value, side effects (writes files, calls external service, etc.) |
+| **Non-obvious logic** | Inline comment above the block explaining *why* (not *what* the syntax does) |
+| **Business rules** | Comment linking to rule ID or phase spec when enforcing a stakeholder-approved rule |
+| **Error paths** | Comment explaining what went wrong and what the caller/user should do next |
+| **Configuration** | Comment on each env var / setting: what it controls and safe default |
+
+#### Writing style
+
+- Use **plain English** — avoid jargon; when a technical term is required, define it in parentheses on first use.
+- Write for a **pharmacist, operations manager, or auditor** reading the code for the first time.
+- Prefer full sentences over fragments.
+- Use **step numbers** in multi-step flows (`# Step 1: Quarantine the file before parsing…`).
+- Name **business concepts** explicitly (prescription, patient, prior auth, duplicate flag) not just variable names.
+
+#### Examples
+
+**Good — module docstring:**
+```python
+"""Prescription Validation Service — Phase 2.
+
+When the pipeline receives a prescription, this service checks it against
+approved JSON rules (prescription_validation_v1) and records whether it
+passed, failed, or needs pharmacist attention for duplicates.
+
+Results are saved to data/validation/ so later phases (Patient, Coordinator)
+can read them without re-running rules.
+"""
+```
+
+**Good — inline comment on business logic:**
+```python
+# REJECT rules fire when the condition describes a VALID state but evaluates
+# to False (e.g. missing patient date of birth). FLAG rules fire when the
+# condition is True (e.g. duplicate suspected). See RULE_SCHEMA.md.
+```
+
+**Avoid:**
+- Restating the code (`# increment i by 1`)
+- Comment-free public APIs
+- Abbreviations without explanation (`# chk NPI` → `# Check prescriber NPI passes Luhn checksum`)
+
+#### Definition of Done — comment checklist
+
+- [ ] Every new/modified `.py` file has a module docstring
+- [ ] Every new/modified public function has a docstring
+- [ ] Complex branches and loops have inline *why* comments
+- [ ] A non-developer walkthrough of the phase's main files is possible using comments alone
+- [ ] Phase completion report notes any files intentionally left uncommented (should be rare)
+
+#### Retroactive application
+
+- **Phase 3 onward:** all new code must meet this standard before phase completion.
+- **Phases 1–2:** add comments when touching existing files; dedicated comment pass optional before Phase 3 if stakeholder requests.
+
 ### Definition of Done (every phase)
 
 - [ ] Phase document published before coding
 - [ ] Uses shared libs introduced in that phase (no ad-hoc duplicates)
+- [ ] **Code meets maximum-explanation comment standard (see above)**
 - [ ] Structured logs, `/metrics`, correlation ID propagation
 - [ ] `GET /health` and `GET /ready`
 - [ ] Unit tests for business logic
@@ -342,4 +410,4 @@ Phases 1–8 complete (Coordinator, Review, Audit required for meaningful MCP to
 
 ---
 
-*Revised 2026-08-01 — Added Phase 9 MCP; Phase 2 Validation complete*
+*Revised 2026-08-01 — Added Phase 9 MCP; Phase 2 Validation complete; v2.2 code readability standard*
