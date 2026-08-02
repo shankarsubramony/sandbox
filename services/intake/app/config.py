@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     provider_api_keys: str = "dev-provider-key"
     rate_limit_per_minute: int = 60
     folder_poll_interval: float = 1.0
+    coordinator_url: str | None = None
 
     @property
     def prescriptions_dir(self) -> Path:

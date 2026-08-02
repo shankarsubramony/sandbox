@@ -2,8 +2,8 @@
 ## Speciality Pharmacy Prescription Processing System
 
 **Date:** 2026-08-01  
-**Version:** 2.1 — Gated phase delivery + Phase 9 MCP  
-**Status:** Phase 2 complete — awaiting approval for Phase 3  
+**Version:** 2.2 — Gated phase delivery + Phase 9 MCP + code readability standard  
+**Status:** All phases (1–9) complete  
 **Prerequisites:** Architecture v1.2 approved | Rules v1.0.0 approved
 
 ---
@@ -37,6 +37,7 @@ flowchart LR
 3. **Minimal shared libs** — each phase introduces only the libraries it needs; no upfront build of all libs.
 4. **Approval gate** — phase completes with a demo + phase completion report; you approve before the next phase starts.
 5. **Observability from Phase 1** — every service ships with structured logging, tracing, and metrics (critical NFR).
+6. **Maximum code explanation (Phase 3+)** — heavily commented code readable by non-developers (see §12); Phases 1–2 grandfathered
 
 ### Approval workflow (every phase)
 
@@ -152,6 +153,7 @@ Reply **"Phase 1 approved"** to begin Phase 2 (Validation).
 - New patient created when no match
 - Existing patient returned on match
 - MATCH_CONFLICT flagged when ambiguous
+- **All Phase 3 code meets maximum-explanation comment standard (§12)**
 
 ---
 
@@ -250,10 +252,83 @@ services/{name}/
 └── tests/
 ```
 
-### Definition of Done (every phase)
+### Code readability and comments (mandatory — Phase 3 onward)
+
+**Enforcement starts with Phase 3 (Patient).** Phases 1–2 code is **grandfathered** — it does not require retroactive commenting unless a file is substantially rewritten during a later phase.
+
+**Goal:** A stakeholder with **no programming background** should be able to open any source file and understand *what it does* and *why it exists* without asking a developer.
+
+From Phase 3 onward, this is a **non-functional requirement** equal in priority to observability. Comments are not optional polish — they are part of the deliverable.
+
+#### What to comment
+
+| Location | Requirement |
+|----------|-------------|
+| **Every file** | Module-level docstring: purpose, role in the pipeline, inputs/outputs in plain English |
+| **Every class** | One-line summary + what it represents in the business domain (e.g. "Stores validation results as JSON files") |
+| **Every public function/method** | Docstring: what it does, parameters in plain language, return value, side effects (writes files, calls external service, etc.) |
+| **Non-obvious logic** | Inline comment above the block explaining *why* (not *what* the syntax does) |
+| **Business rules** | Comment linking to rule ID or phase spec when enforcing a stakeholder-approved rule |
+| **Error paths** | Comment explaining what went wrong and what the caller/user should do next |
+| **Configuration** | Comment on each env var / setting: what it controls and safe default |
+
+#### Writing style
+
+- Use **plain English** — avoid jargon; when a technical term is required, define it in parentheses on first use.
+- Write for a **pharmacist, operations manager, or auditor** reading the code for the first time.
+- Prefer full sentences over fragments.
+- Use **step numbers** in multi-step flows (`# Step 1: Quarantine the file before parsing…`).
+- Name **business concepts** explicitly (prescription, patient, prior auth, duplicate flag) not just variable names.
+
+#### Examples
+
+**Good — module docstring:**
+```python
+"""Prescription Validation Service — Phase 2.
+
+When the pipeline receives a prescription, this service checks it against
+approved JSON rules (prescription_validation_v1) and records whether it
+passed, failed, or needs pharmacist attention for duplicates.
+
+Results are saved to data/validation/ so later phases (Patient, Coordinator)
+can read them without re-running rules.
+"""
+```
+
+**Good — inline comment on business logic:**
+```python
+# REJECT rules fire when the condition describes a VALID state but evaluates
+# to False (e.g. missing patient date of birth). FLAG rules fire when the
+# condition is True (e.g. duplicate suspected). See RULE_SCHEMA.md.
+```
+
+**Avoid:**
+- Restating the code (`# increment i by 1`)
+- Comment-free public APIs
+- Abbreviations without explanation (`# chk NPI` → `# Check prescriber NPI passes Luhn checksum`)
+
+#### Enforcement policy
+
+| Phase | Comment standard |
+|-------|------------------|
+| **1–2** (Intake, Validation) | **Grandfathered** — existing code exempt; no retroactive comment pass required |
+| **3–9** (Patient onward) | **Mandatory** — all new and modified code must meet this standard before phase approval |
+
+When later phases touch Phase 1–2 files for bug fixes, add comments only to the lines or functions being changed — not a full-file rewrite unless scope warrants it.
+
+#### Definition of Done — comment checklist (Phase 3+)
+
+- [ ] Every new/modified `.py` file has a module docstring
+- [ ] Every new/modified public function has a docstring
+- [ ] Complex branches and loops have inline *why* comments
+- [ ] A non-developer walkthrough of the phase's main files is possible using comments alone
+- [ ] Phase completion report confirms comment standard met for all Phase N deliverables
+
+#### Definition of Done (every phase)
 
 - [ ] Phase document published before coding
 - [ ] Uses shared libs introduced in that phase (no ad-hoc duplicates)
+- [ ] **Code meets maximum-explanation comment standard** *(Phase 3+ only; see above)*
 - [ ] Structured logs, `/metrics`, correlation ID propagation
 - [ ] `GET /health` and `GET /ready`
 - [ ] Unit tests for business logic
@@ -307,19 +382,23 @@ Timeline pauses at each approval gate — actual calendar time depends on review
 |-------|--------|
 | 1 — Intake | **Complete** — [completion report](phases/PHASE_1_COMPLETION.md) |
 | 2 — Validation | **Complete** — [completion report](phases/PHASE_2_COMPLETION.md) |
-| 3 — Patient | Blocked — Phase 2 approval |
-| 4–9 | Blocked on prior phase approval |
+| 3 — Patient | **Complete** — [completion report](phases/PHASE_3_COMPLETION.md) |
+| 4 — Audit & Rules | **Complete** — [completion report](phases/PHASE_4_COMPLETION.md) |
+| 5 — Eligibility & PA | **Complete** — [completion report](phases/PHASE_5_COMPLETION.md) |
+| 6 — Review & Shipping | **Complete** — [completion report](phases/PHASE_6_COMPLETION.md) |
+| 7 — Coordinator | **Complete** — [completion report](phases/PHASE_7_COMPLETION.md) |
+| 8 — Pharmacist UI | **Complete** — [completion report](phases/PHASE_8_COMPLETION.md) |
+| 9 — MCP Agent Layer | **Complete** — [completion report](phases/PHASE_9_COMPLETION.md) |
 
 ---
 
 ## 16. Next Steps
 
-1. **Review:** [PHASE_2_COMPLETION.md](phases/PHASE_2_COMPLETION.md)
-2. **Approve:** Reply "Phase 2 approved" to begin Phase 3 (Patient)
+All implementation phases are complete. Run `make up` for full stack or `make test` for automated verification.
 
 ---
 
-## 17. Phase 9 — MCP Agent Layer (blocked until Phase 8 approved)
+## 17. Phase 9 — MCP Agent Layer
 
 ### Scope
 
@@ -342,4 +421,4 @@ Phases 1–8 complete (Coordinator, Review, Audit required for meaningful MCP to
 
 ---
 
-*Revised 2026-08-01 — Added Phase 9 MCP; Phase 2 Validation complete*
+*Revised 2026-08-01 — Added Phase 9 MCP; Phase 2 Validation complete; v2.2 code readability standard*

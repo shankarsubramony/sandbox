@@ -80,9 +80,9 @@ def evaluate_condition(context: dict[str, Any], condition: dict[str, Any]) -> bo
 
 def _rule_triggered(condition: dict[str, Any], action: str, context: dict[str, Any]) -> bool:
     satisfied = evaluate_condition(context, condition)
-    if action == "FLAG":
+    if action in ("FLAG", "REQUIRE_PA"):
         return satisfied
-    if action in ("REJECT", "REQUIRE_PA", "NOT_APPLICABLE"):
+    if action in ("REJECT", "NOT_APPLICABLE"):
         return not satisfied
     return not satisfied
 

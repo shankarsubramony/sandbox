@@ -1,4 +1,15 @@
 {
   "intake": "http://localhost:8001",
-  "validation": "http://localhost:8003"
+  "validation": "http://localhost:8003",
+  "patient": "http://localhost:8004",
+  "rules": "http://localhost:8002",
+  "eligibility": "http://localhost:8005",
+  "prior_auth": "http://localhost:8006",
+  "review": "http://localhost:8007",
+  "shipping": "http://localhost:8008",
+  "coordinator": "http://localhost:8009",
+  "audit": "http://localhost:8010",
+  "mock_pbm": "http://localhost:8101",
+  "mock_crm": "http://localhost:8104",
+  "pharmacy_mcp": "http://localhost:8011"
 }

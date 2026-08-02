@@ -9,6 +9,7 @@ services:
       SERVICE_NAME: intake-service
       DATA_DIR: /data
       PROVIDER_API_KEYS: dev-provider-key
+      COORDINATOR_URL: http://coordinator:8009
       LOG_LEVEL: INFO
     volumes:
       - ./data:/data
@@ -35,8 +36,173 @@ services:
     depends_on:
       intake:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/health')"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
+
+  patient:
+    build:
+      context: .
+      dockerfile: services/patient/Dockerfile
+    ports:
+      - "8004:8004"
+    environment:
+      DATA_DIR: /data
+      PROVIDER_API_KEYS: dev-provider-key
+    volumes:
+      - ./data:/data
+
+  rules:
+    build:
+      context: .
+      dockerfile: services/rules/Dockerfile
+    ports:
+      - "8002:8002"
+    environment:
+      DATA_DIR: /data
+      CONFIG_RULES_DIR: /app/config/rules
+      PROVIDER_API_KEYS: dev-provider-key
+    volumes:
+      - ./data:/data
+
+  audit:
+    build:
+      context: .
+      dockerfile: services/audit/Dockerfile
+    ports:
+      - "8010:8010"
+    environment:
+      DATA_DIR: /data
+      SERVICE_API_KEYS: dev-service-key
+      AUDIT_SIGNING_KEY: dev-audit-signing-key
+    volumes:
+      - ./data:/data
+
+  mock-pbm:
+    build:
+      context: .
+      dockerfile: mocks/pbm/Dockerfile
+    ports:
+      - "8101:8101"
+
+  mock-crm:
+    build:
+      context: .
+      dockerfile: mocks/crm/Dockerfile
+    ports:
+      - "8104:8104"
+
+  eligibility:
+    build:
+      context: .
+      dockerfile: services/eligibility/Dockerfile
+    ports:
+      - "8005:8005"
+    environment:
+      DATA_DIR: /data
+      PBM_BASE_URL: http://mock-pbm:8101
+      PROVIDER_API_KEYS: dev-provider-key
+    volumes:
+      - ./data:/data
+    depends_on:
+      - mock-pbm
+
+  prior-auth:
+    build:
+      context: .
+      dockerfile: services/prior_auth/Dockerfile
+    ports:
+      - "8006:8006"
+    environment:
+      DATA_DIR: /data
+      RULES_DIR: /app/config/rules
+      PA_AUTO_APPROVE_SECONDS: "30"
+      PROVIDER_API_KEYS: dev-provider-key
+    volumes:
+      - ./data:/data
+
+  review:
+    build:
+      context: .
+      dockerfile: services/review/Dockerfile
+    ports:
+      - "8007:8007"
+    environment:
+      DATA_DIR: /data
+      JWT_SECRET: dev-jwt-secret
+      COORDINATOR_URL: http://coordinator:8009
+      PROVIDER_API_KEYS: dev-provider-key
+    volumes:
+      - ./data:/data
+
+  shipping:
+    build:
+      context: .
+      dockerfile: services/shipping/Dockerfile
+    ports:
+      - "8008:8008"
+    environment:
+      DATA_DIR: /data
+      CRM_BASE_URL: http://mock-crm:8104
+      PROVIDER_API_KEYS: dev-provider-key
+    volumes:
+      - ./data:/data
+    depends_on:
+      - mock-crm
+
+  coordinator:
+    build:
+      context: .
+      dockerfile: services/coordinator/Dockerfile
+    ports:
+      - "8009:8009"
+    environment:
+      DATA_DIR: /data
+      SERVICES_CONFIG: /app/config/services.json
+      SERVICE_API_KEYS: dev-service-key
+      PROVIDER_API_KEYS: dev-provider-key
+      PA_WAIT_TIMEOUT_SECONDS: "45"
+    volumes:
+      - ./data:/data
+      - ./config/services.docker.json:/app/config/services.json:ro
+    depends_on:
+      - validation
+      - patient
+      - eligibility
+      - prior-auth
+      - review
+      - shipping
+      - audit
+
+  pharmacy-mcp:
+    build:
+      context: .
+      dockerfile: services/pharmacy-mcp/Dockerfile
+    ports:
+      - "8011:8011"
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+
+  pharmacist-ui:
+    image: node:20-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./ui/pharmacist:/app
+    depends_on:
+      - review
