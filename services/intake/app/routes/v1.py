@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 
 from libs.observability.logging import get_logger
@@ -15,6 +16,7 @@ from libs.schemas.prescription import (
 )
 
 from app.deps import get_rate_limiter, get_repository, require_api_key
+from app.config import get_settings
 from app.services.normalization import compute_idempotency_key, normalize_prescription, to_response
 
 logger = get_logger(__name__)
@@ -73,7 +75,24 @@ async def create_prescription(
     )
     INTAKE_FILES_TOTAL.labels(channel="api", result="processed").inc()
     response.status_code = status.HTTP_201_CREATED
+    _maybe_start_pipeline(saved.prescription_id, correlation_uuid)
     return to_response(saved)
+
+
+def _maybe_start_pipeline(prescription_id: UUID, correlation_id: UUID | None) -> None:
+    """If COORDINATOR_URL is set, notify the pipeline coordinator to start processing."""
+    coordinator_url = get_settings().coordinator_url
+    if not coordinator_url:
+        return
+    try:
+        httpx.post(
+            f"{coordinator_url.rstrip('/')}/v1/pipeline/start",
+            json={"prescription_id": str(prescription_id), "correlation_id": str(correlation_id) if correlation_id else None},
+            headers={"X-API-Key": "dev-provider-key"},
+            timeout=10.0,
+        )
+    except httpx.HTTPError:
+        logger.warning("coordinator.start_failed", prescription_id=str(prescription_id))
 
 
 @router.get("/{prescription_id}", response_model=PrescriptionRecord)

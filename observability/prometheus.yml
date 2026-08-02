@@ -1,0 +1,18 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: specialty-pharmacy
+    static_configs:
+      - targets:
+          - intake:8001
+          - validation:8003
+          - patient:8004
+          - rules:8002
+          - eligibility:8005
+          - prior-auth:8006
+          - review:8007
+          - shipping:8008
+          - coordinator:8009
+          - audit:8010
+    metrics_path: /metrics

@@ -3,7 +3,7 @@
 
 **Date:** 2026-08-01  
 **Version:** 2.2 — Gated phase delivery + Phase 9 MCP + code readability standard  
-**Status:** Phase 2 complete — awaiting approval for Phase 3  
+**Status:** All phases (1–9) complete  
 **Prerequisites:** Architecture v1.2 approved | Rules v1.0.0 approved
 
 ---
@@ -382,19 +382,23 @@ Timeline pauses at each approval gate — actual calendar time depends on review
 |-------|--------|
 | 1 — Intake | **Complete** — [completion report](phases/PHASE_1_COMPLETION.md) |
 | 2 — Validation | **Complete** — [completion report](phases/PHASE_2_COMPLETION.md) |
-| 3 — Patient | Blocked — Phase 2 approval |
-| 4–9 | Blocked on prior phase approval |
+| 3 — Patient | **Complete** — [completion report](phases/PHASE_3_COMPLETION.md) |
+| 4 — Audit & Rules | **Complete** — [completion report](phases/PHASE_4_COMPLETION.md) |
+| 5 — Eligibility & PA | **Complete** — [completion report](phases/PHASE_5_COMPLETION.md) |
+| 6 — Review & Shipping | **Complete** — [completion report](phases/PHASE_6_COMPLETION.md) |
+| 7 — Coordinator | **Complete** — [completion report](phases/PHASE_7_COMPLETION.md) |
+| 8 — Pharmacist UI | **Complete** — [completion report](phases/PHASE_8_COMPLETION.md) |
+| 9 — MCP Agent Layer | **Complete** — [completion report](phases/PHASE_9_COMPLETION.md) |
 
 ---
 
 ## 16. Next Steps
 
-1. **Review:** [PHASE_2_COMPLETION.md](phases/PHASE_2_COMPLETION.md)
-2. **Approve:** Reply "Phase 2 approved" to begin Phase 3 (Patient)
+All implementation phases are complete. Run `make up` for full stack or `make test` for automated verification.
 
 ---
 
-## 17. Phase 9 — MCP Agent Layer (blocked until Phase 8 approved)
+## 17. Phase 9 — MCP Agent Layer
 
 ### Scope
 

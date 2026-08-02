@@ -1,0 +1,15 @@
+{
+  "intake": "http://intake:8001",
+  "validation": "http://validation:8003",
+  "patient": "http://patient:8004",
+  "rules": "http://rules:8002",
+  "eligibility": "http://eligibility:8005",
+  "prior_auth": "http://prior-auth:8006",
+  "review": "http://review:8007",
+  "shipping": "http://shipping:8008",
+  "coordinator": "http://coordinator:8009",
+  "audit": "http://audit:8010",
+  "mock_pbm": "http://mock-pbm:8101",
+  "mock_crm": "http://mock-crm:8104",
+  "pharmacy_mcp": "http://pharmacy-mcp:8011"
+}
