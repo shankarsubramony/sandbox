@@ -37,7 +37,7 @@ flowchart LR
 3. **Minimal shared libs** — each phase introduces only the libraries it needs; no upfront build of all libs.
 4. **Approval gate** — phase completes with a demo + phase completion report; you approve before the next phase starts.
 5. **Observability from Phase 1** — every service ships with structured logging, tracing, and metrics (critical NFR).
-6. **Maximum code explanation** — every phase ships heavily commented code readable by non-developers (see §12).
+6. **Maximum code explanation (Phase 3+)** — heavily commented code readable by non-developers (see §12); Phases 1–2 grandfathered
 
 ### Approval workflow (every phase)
 
@@ -153,6 +153,7 @@ Reply **"Phase 1 approved"** to begin Phase 2 (Validation).
 - New patient created when no match
 - Existing patient returned on match
 - MATCH_CONFLICT flagged when ambiguous
+- **All Phase 3 code meets maximum-explanation comment standard (§12)**
 
 ---
 
@@ -251,11 +252,13 @@ services/{name}/
 └── tests/
 ```
 
-### Code readability and comments (mandatory — every phase)
+### Code readability and comments (mandatory — Phase 3 onward)
+
+**Enforcement starts with Phase 3 (Patient).** Phases 1–2 code is **grandfathered** — it does not require retroactive commenting unless a file is substantially rewritten during a later phase.
 
 **Goal:** A stakeholder with **no programming background** should be able to open any source file and understand *what it does* and *why it exists* without asking a developer.
 
-This is a **non-functional requirement** equal in priority to observability. Comments are not optional polish — they are part of the deliverable.
+From Phase 3 onward, this is a **non-functional requirement** equal in priority to observability. Comments are not optional polish — they are part of the deliverable.
 
 #### What to comment
 
@@ -304,24 +307,28 @@ can read them without re-running rules.
 - Comment-free public APIs
 - Abbreviations without explanation (`# chk NPI` → `# Check prescriber NPI passes Luhn checksum`)
 
-#### Definition of Done — comment checklist
+#### Enforcement policy
+
+| Phase | Comment standard |
+|-------|------------------|
+| **1–2** (Intake, Validation) | **Grandfathered** — existing code exempt; no retroactive comment pass required |
+| **3–9** (Patient onward) | **Mandatory** — all new and modified code must meet this standard before phase approval |
+
+When later phases touch Phase 1–2 files for bug fixes, add comments only to the lines or functions being changed — not a full-file rewrite unless scope warrants it.
+
+#### Definition of Done — comment checklist (Phase 3+)
 
 - [ ] Every new/modified `.py` file has a module docstring
 - [ ] Every new/modified public function has a docstring
 - [ ] Complex branches and loops have inline *why* comments
 - [ ] A non-developer walkthrough of the phase's main files is possible using comments alone
-- [ ] Phase completion report notes any files intentionally left uncommented (should be rare)
+- [ ] Phase completion report confirms comment standard met for all Phase N deliverables
 
-#### Retroactive application
-
-- **Phase 3 onward:** all new code must meet this standard before phase completion.
-- **Phases 1–2:** add comments when touching existing files; dedicated comment pass optional before Phase 3 if stakeholder requests.
-
-### Definition of Done (every phase)
+#### Definition of Done (every phase)
 
 - [ ] Phase document published before coding
 - [ ] Uses shared libs introduced in that phase (no ad-hoc duplicates)
-- [ ] **Code meets maximum-explanation comment standard (see above)**
+- [ ] **Code meets maximum-explanation comment standard** *(Phase 3+ only; see above)*
 - [ ] Structured logs, `/metrics`, correlation ID propagation
 - [ ] `GET /health` and `GET /ready`
 - [ ] Unit tests for business logic

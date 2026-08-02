@@ -27,7 +27,7 @@ Each phase: document → implement → test → completion report → **your app
 ### Shared NFRs (all phases)
 
 - **Observability** — structured logging, metrics, correlation IDs
-- **Maximum code explanation** — heavily commented code readable by non-developers ([IMPLEMENTATION_PLAN.md §12](IMPLEMENTATION_PLAN.md#12-shared-standards-apply-to-every-phase))
+- **Maximum code explanation** — mandatory from Phase 3 onward; Phases 1–2 grandfathered ([IMPLEMENTATION_PLAN.md §12](IMPLEMENTATION_PLAN.md#12-shared-standards-apply-to-every-phase))
 
 ### Stage Status
 
