@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "pharmacy": {
+      "command": "./scripts/run-pharmacy-mcp-stdio.sh",
+      "env": {
+        "SERVICES_CONFIG": "${workspaceFolder}/config/services.json"
+      }
+    }
+  }
+}

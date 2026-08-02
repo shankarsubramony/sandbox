@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import NavBar from "../components/NavBar";
 import { ReviewQueueItem, fetchQueue, getToken } from "../api";
 
 export default function QueuePage() {
@@ -18,6 +19,7 @@ export default function QueuePage() {
 
   return (
     <div className="page">
+      <NavBar />
       <h1>Review Queue</h1>
       {error && <p className="error">{error}</p>}
       <table>

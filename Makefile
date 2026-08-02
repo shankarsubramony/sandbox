@@ -1,4 +1,6 @@
-.PHONY: install up down test lint run-local run-validation run-patient run-audit run-rules run-eligibility run-prior-auth run-review run-shipping run-coordinator run-ui
+.PHONY: install up up-local down down-local test lint run-local run-validation run-patient run-audit run-rules run-eligibility run-prior-auth run-review run-shipping run-coordinator run-mcp run-ui
+
+DOCKER := $(shell command -v docker 2>/dev/null)
 
 PYTEST = .venv/bin/pytest -v
 PYTHON = .venv/bin/python
@@ -22,13 +24,29 @@ install:
 	.venv/bin/pip install -e ".[dev]"
 
 up:
+	@if [ -z "$(DOCKER)" ]; then \
+		echo "Docker not found. Install Docker Desktop (https://docker.com/products/docker-desktop) or run: make up-local"; \
+		exit 1; \
+	fi
 	mkdir -p data/intake/incoming data/intake/quarantine data/intake/processed data/intake/failed \
 		data/prescriptions data/validation data/patients data/audit data/rules data/eligibility \
 		data/prior_auth data/review data/shipping data/workflow data/outbox/shipping
 	docker compose up --build -d
 
+up-local:
+	chmod +x scripts/run-local-stack.sh
+	./scripts/run-local-stack.sh
+
 down:
+	@if [ -z "$(DOCKER)" ]; then \
+		echo "Docker not found. Stop local stack with: make down-local"; \
+		exit 1; \
+	fi
 	docker compose down
+
+down-local:
+	chmod +x scripts/stop-local-stack.sh
+	./scripts/stop-local-stack.sh
 
 run-local:
 	mkdir -p data/intake/incoming data/intake/quarantine data/intake/processed data/intake/failed data/prescriptions data/validation
@@ -70,6 +88,10 @@ run-shipping:
 run-coordinator:
 	PYTHONPATH=.:libs:services/coordinator DATA_DIR=./data SERVICES_CONFIG=./config/services.json SERVICE_API_KEYS=dev-service-key PROVIDER_API_KEYS=dev-provider-key \
 		.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8009 --app-dir services/coordinator --reload
+
+run-mcp:
+	PYTHONPATH=.:libs:services/pharmacy-mcp SERVICES_CONFIG=./config/services.json PROVIDER_API_KEYS=dev-provider-key SERVICE_API_KEYS=dev-service-key \
+		.venv/bin/python services/pharmacy-mcp/app/main.py
 
 run-ui:
 	cd ui/pharmacist && npm install && npm run dev
