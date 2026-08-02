@@ -17,3 +17,26 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
+
+  validation:
+    build:
+      context: .
+      dockerfile: services/validation/Dockerfile
+    ports:
+      - "8003:8003"
+    environment:
+      SERVICE_NAME: validation-service
+      DATA_DIR: /data
+      RULES_DIR: /app/config/rules
+      PROVIDER_API_KEYS: dev-provider-key
+      LOG_LEVEL: INFO
+    volumes:
+      - ./data:/data
+    depends_on:
+      intake:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3

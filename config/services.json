@@ -1,3 +1,4 @@
 {
-  "intake": "http://localhost:8001"
+  "intake": "http://localhost:8001",
+  "validation": "http://localhost:8003"
 }

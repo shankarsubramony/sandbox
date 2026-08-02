@@ -2,9 +2,13 @@
 
 End-to-end speciality pharmacy platform: prescription intake → validation → patient resolution → PBM eligibility → prior authorization → pharmacist review → CRM/shipping handoff.
 
-## Phase 1 — Intake (implemented)
+## Phase 1 — Intake (complete)
 
 Prescription Intake Service accepts prescriptions via **REST API** and **folder drop**, persists them as JSON.
+
+## Phase 2 — Validation (complete)
+
+Prescription Validation Service evaluates persisted prescriptions against `prescription_validation_v1` rules.
 
 ### Quick start
 
@@ -14,7 +18,8 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
 # Run locally
-make run-local
+make run-local      # Intake on :8001
+make run-validation # Validation on :8003
 
 # Run tests
 make test
@@ -47,6 +52,7 @@ cp test_fixtures/humira_rx.json data/intake/incoming/rx-001.json
 | 2 — Rules | [PR #1](https://github.com/shankarsubramony/sandbox/pull/1) (`config/rules/`) | Approved (v1.0.0) |
 | 3 — Implementation Plan | [PR #1](https://github.com/shankarsubramony/sandbox/pull/1) (`docs/implementation/`) | Approved (gated) |
 | Phase 1 — Intake | [PHASE_1_COMPLETION.md](docs/implementation/phases/PHASE_1_COMPLETION.md) | **Complete** |
+| Phase 2 — Validation | [PHASE_2_COMPLETION.md](docs/implementation/phases/PHASE_2_COMPLETION.md) | **Complete** |
 
 ## Tech Stack
 
