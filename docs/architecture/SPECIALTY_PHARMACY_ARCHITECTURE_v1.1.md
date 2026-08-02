@@ -1,9 +1,9 @@
 # Speciality Pharmacy Prescription Processing System
 ## Architecture & High-Level Design (Stage 1)
 
-**Version:** 1.2 (Approved with changes)  
+**Version:** 1.3 (Phase 9 MCP layer)  
 **Date:** 2026-08-01  
-**Status:** Approved — proceed to Stage 2 (rules authoring) upon confirmation of open strategic questions  
+**Status:** Approved — v1.2 baseline approved; v1.3 adds Phase 9 MCP agent layer  
 **Prior version:** [v1.0](SPECIALTY_PHARMACY_ARCHITECTURE.md)  
 **Review artifacts:** [Architecture Review](reviews/ARCHITECTURE_REVIEW.md) | [Security Review](reviews/SECURITY_REVIEW.md) | [Changelog](ARCHITECTURE_CHANGELOG.md)
 
@@ -94,6 +94,7 @@ flowchart TB
 | — | Pharmacist Web UI | 3000 | SPA consuming Review Service APIs |
 | — | Mock PBM Services | 8101–8103 | Express Scripts, CVS, Optum simulators |
 | — | Mock CRM Service | 8104 | Order intake simulator |
+| 11 | Pharmacy MCP Server | 8011 | Agent-facing MCP facade over REST APIs (Phase 9) |
 
 ### 4.2 Shared Libraries (not standalone services)
 
@@ -1101,9 +1102,50 @@ Pipeline **halts immediately** if:
 | Shipping | `/v1/shipping` | POST /handoff, GET /{id}, POST /{id}/reconcile |
 | Coordinator | `/v1/pipeline` | POST /start, GET /{id}/status, POST /resume, POST /retry, POST /reconcile, GET /stuck |
 | Audit | `/v1/audit` | POST /log, GET /{id}, GET /{id}/verify |
+| MCP (Phase 9) | MCP stdio/SSE | Tools: get_prescription, get_pipeline_status, summarize_for_pharmacist; Resources: prescription://, rules:// |
 
 All services expose `GET /health`, `GET /ready`, and `GET /metrics`.
 
 ---
 
-*End of Architecture Document v1.2*
+## 19. MCP Agent Layer (Phase 9)
+
+**Purpose:** Provide a **thin MCP facade** over the REST pipeline for conversational agents — a customer chatbot and a pharmacist copilot — without replacing deterministic processing.
+
+### Design principles
+
+1. **Pipeline first** — Phases 1–8 deliver the authoritative REST microservices; MCP is additive (Phase 9).
+2. **Read-heavy, write-gated** — Agents read prescription context freely; side-effecting tools require role-scoped auth and audit logging.
+3. **No LLM in rules** — Validation and PA decisions remain in-process JSON rules (`libs/rules_engine/`).
+4. **HITL authority preserved** — Pharmacist approve/reject stays on Review Service REST/UI; copilot assists but cannot auto-approve.
+
+### MCP server (port 8011)
+
+| Category | Examples | Notes |
+|----------|----------|-------|
+| Read tools | `get_prescription`, `get_validation_result`, `get_pipeline_status`, `get_review_queue`, `search_audit` | No side effects |
+| Copilot tools | `summarize_prescription`, `explain_rule_failures`, `draft_review_note` | Read-only assistance |
+| Gated write tools | `escalate_to_pharmacist`, `request_reprocess` | Audit-logged, role-scoped |
+| Resources | `prescription://{id}`, `rules://{rule_set_id}`, `pipeline://status/{id}` | Structured context for agents |
+
+### Agent consumers
+
+```mermaid
+flowchart LR
+    Chatbot[Customer Chatbot Agent] --> MCP[Pharmacy MCP Server]
+    Copilot[Pharmacist Copilot Agent] --> MCP
+    MCP -->|HTTP| Coordinator[Pipeline Coordinator]
+    MCP --> Review[Review Service]
+    MCP --> Audit[Audit Service]
+    UI[Pharmacist Web UI] -->|approve/reject| Review
+```
+
+### PHI boundaries
+
+- MCP tools return minimum necessary fields for the agent task.
+- Conversation logs are out of scope for MVP; agents must not persist PHI outside the platform audit trail.
+- Production deployment requires MCP auth (service token + agent role) aligned with §12 security policy.
+
+---
+
+*End of Architecture Document v1.3*

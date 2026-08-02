@@ -73,3 +73,13 @@ See §16 of v1.2 architecture document plus these review-raised questions:
 | 20 | Stakeholder | Architecture **approved** with all v1.1 recommendations confirmed |
 | 21 | Stakeholder | Added architectural principle #9: "Observable by default" |
 | 22 | Stakeholder | All services must expose `GET /metrics`; observability verified in Stage 4 testing |
+
+---
+
+## v1.2 → v1.3 (Phase 9 MCP layer)
+
+| # | Source | Change |
+|---|--------|--------|
+| 23 | Stakeholder | Added **Phase 9 MCP Agent Layer** — thin MCP facade (port 8011) for chatbot + pharmacist copilot over REST APIs |
+| 24 | Stakeholder | MCP design principles: pipeline-first, read-heavy/write-gated, no LLM in rules, HITL authority on Review REST/UI |
+| 25 | Stakeholder | New §19 in architecture document; component table updated with Pharmacy MCP Server |

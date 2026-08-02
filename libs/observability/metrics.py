@@ -26,6 +26,12 @@ INTAKE_FILES_TOTAL = Counter(
     ["channel", "result"],
 )
 
+VALIDATION_RESULTS_TOTAL = Counter(
+    "validation_results_total",
+    "Total validation evaluations",
+    ["outcome"],
+)
+
 
 def metrics_response() -> tuple[bytes, str]:
     return generate_latest(), CONTENT_TYPE_LATEST

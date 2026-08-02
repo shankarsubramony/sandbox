@@ -2,8 +2,8 @@
 ## Speciality Pharmacy Prescription Processing System
 
 **Date:** 2026-08-01  
-**Version:** 2.0 — Gated phase delivery  
-**Status:** Approved — Phase 1 complete, awaiting approval for Phase 2  
+**Version:** 2.1 — Gated phase delivery + Phase 9 MCP  
+**Status:** Phase 2 complete — awaiting approval for Phase 3  
 **Prerequisites:** Architecture v1.2 approved | Rules v1.0.0 approved
 
 ---
@@ -27,6 +27,7 @@ flowchart LR
     P5 -->|approve| P6[Phase 6 Review and Shipping]
     P6 -->|approve| P7[Phase 7 Pipeline Coordinator]
     P7 -->|approve| P8[Phase 8 Pharmacist UI]
+    P8 -->|approve| P9[Phase 9 MCP Agent Layer]
 ```
 
 ### Rules of engagement
@@ -63,8 +64,9 @@ flowchart LR
 | 6 | Review & Shipping | Pharmacist review APIs, shipping/CRM handoff | Phases 1–5 | 4 days |
 | 7 | Pipeline Coordinator | End-to-end orchestration, HITL pause/resume | Phases 1–6 | 5 days |
 | 8 | Pharmacist UI | React SPA for review queue and approve/reject | Phase 6–7 | 4 days |
+| **9** | **MCP Agent Layer** | MCP server for chatbot + pharmacist copilot | Phases 1–8 | 3 days |
 
-**Total estimated: ~27 working days** — but delivered incrementally with approval gates between each phase.
+**Total estimated: ~30 working days** — delivered incrementally with approval gates between each phase.
 
 ---
 
@@ -114,7 +116,9 @@ Reply **"Phase 1 approved"** to begin Phase 2 (Validation).
 
 ---
 
-## 5. Phase 2 — Validation (blocked until Phase 1 approved)
+## 5. Phase 2 — Validation (CURRENT)
+
+> **Implemented — awaiting stakeholder approval.**
 
 ### Scope
 
@@ -131,7 +135,7 @@ Reply **"Phase 1 approved"** to begin Phase 2 (Validation).
 
 ### Phase document
 
-Created at phase start: `phases/PHASE_2_VALIDATION.md`
+[phases/PHASE_2_VALIDATION.md](phases/PHASE_2_VALIDATION.md)
 
 ---
 
@@ -291,6 +295,7 @@ docs/implementation/
 | 6 — Review & Shipping | 4 days | Phase 5 approved |
 | 7 — Coordinator | 5 days | Phase 6 approved |
 | 8 — UI | 4 days | Phase 7 approved |
+| 9 — MCP Agent Layer | 3 days | Phase 8 approved |
 
 Timeline pauses at each approval gate — actual calendar time depends on review turnaround.
 
@@ -301,16 +306,40 @@ Timeline pauses at each approval gate — actual calendar time depends on review
 | Phase | Status |
 |-------|--------|
 | 1 — Intake | **Complete** — [completion report](phases/PHASE_1_COMPLETION.md) |
-| 2 — Validation | Blocked — Phase 1 approval |
-| 3–8 | Blocked on prior phase approval |
+| 2 — Validation | **Complete** — [completion report](phases/PHASE_2_COMPLETION.md) |
+| 3 — Patient | Blocked — Phase 2 approval |
+| 4–9 | Blocked on prior phase approval |
 
 ---
 
 ## 16. Next Steps
 
-1. **Review:** [PHASE_1_COMPLETION.md](phases/PHASE_1_COMPLETION.md)
-2. **Approve:** Reply "Phase 1 approved" to begin Phase 2 (Validation)
+1. **Review:** [PHASE_2_COMPLETION.md](phases/PHASE_2_COMPLETION.md)
+2. **Approve:** Reply "Phase 2 approved" to begin Phase 3 (Patient)
 
 ---
 
-*Revised 2026-08-01 — Gated phase delivery with Intake first*
+## 17. Phase 9 — MCP Agent Layer (blocked until Phase 8 approved)
+
+### Scope
+
+- `services/pharmacy-mcp/` — MCP server (port 8011) wrapping REST APIs
+- Read tools for chatbot (prescription status, validation results, pipeline state)
+- Copilot tools for pharmacist (summarize, explain rules, draft notes — read-only)
+- Gated write tools with audit logging
+- MCP auth (service token + agent role)
+
+### Success criteria
+
+- Chatbot agent can query prescription status end-to-end via MCP tools
+- Pharmacist copilot summarizes Rx + rule failures without auto-approving
+- All MCP tool invocations audit-logged
+- Core pipeline unchanged — MCP is facade only
+
+### Depends on
+
+Phases 1–8 complete (Coordinator, Review, Audit required for meaningful MCP tools).
+
+---
+
+*Revised 2026-08-01 — Added Phase 9 MCP; Phase 2 Validation complete*
