@@ -18,7 +18,11 @@ def mcp_module(monkeypatch):
 
 
 def test_summarize_not_found(mcp_module, monkeypatch):
-    monkeypatch.setattr(mcp_module, "_get", lambda url: {"error": "not_found"})
+    monkeypatch.setattr(
+        mcp_module._client,
+        "get_prescription",
+        lambda pid: {"error": "not_found"},
+    )
     result = mcp_module.summarize_prescription("00000000-0000-0000-0000-000000000001")
     assert "not found" in result.lower()
 
@@ -43,11 +47,15 @@ def test_tools_registered(mcp_module):
 
 
 def test_trace_prescription(mcp_module, monkeypatch):
-    def fake_get(url, *, api="provider"):
-        if "prescriptions/" in url:
-            return {"patient": {"first_name": "Jane", "last_name": "Smith"}, "drug": {"name": "Humira"}}
-        return {"error": "not_found"}
-
-    monkeypatch.setattr(mcp_module, "_get", fake_get)
+    monkeypatch.setattr(
+        mcp_module._client,
+        "get_prescription",
+        lambda pid: {"patient": {"first_name": "Jane"}, "drug": {"name": "Humira"}},
+    )
+    monkeypatch.setattr(
+        mcp_module._client,
+        "trace_prescription_json",
+        lambda pid: json.dumps({"intake": {"drug": {"name": "Humira"}}}),
+    )
     result = json.loads(mcp_module.trace_prescription("00000000-0000-0000-0000-000000000001"))
     assert result["intake"]["drug"]["name"] == "Humira"

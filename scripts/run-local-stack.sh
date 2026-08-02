@@ -30,8 +30,9 @@ start_service() {
     fi
   fi
   (cd "$ROOT" && "$@") >"$LOG_DIR/$name.log" 2>&1 &
-  echo $! >"$PID_DIR/$name.pid"
-  echo "  started $name (pid $(cat "$PID_DIR/$name.pid"), log: .local-stack/logs/$name.log)"
+  local pid=$!
+  echo $pid >"$PID_DIR/$name.pid"
+  echo "  started $name (pid $pid, log: .local-stack/logs/$name.log)"
 }
 
 echo "Starting local stack (no Docker)..."

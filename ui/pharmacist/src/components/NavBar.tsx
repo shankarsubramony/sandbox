@@ -16,6 +16,7 @@ export default function NavBar() {
     <nav className="nav">
       <Link to="/queue">Review Queue</Link>
       <Link to="/dashboard">Pipeline Dashboard</Link>
+      <Link to="/chat">Copilot Chat</Link>
       <button type="button" className="link-button" onClick={logout}>
         Log out
       </button>

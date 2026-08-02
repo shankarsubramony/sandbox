@@ -21,6 +21,7 @@ export default defineConfig({
       "/api/shipping": proxy(8008, "shipping", "/v1/shipping"),
       "/api/pipeline": proxy(8009, "pipeline", "/v1/pipeline"),
       "/api/audit": proxy(8010, "audit", "/v1/audit"),
+      "/api/chat": proxy(8011, "chat", "/v1/chat"),
     },
   },
 });

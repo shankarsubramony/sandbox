@@ -118,6 +118,17 @@ export async function fetchPrescriptionList(): Promise<PrescriptionSummary[]> {
   return (await apiGet<PrescriptionSummary[]>("/api/intake")) ?? [];
 }
 
+export async function sendChatMessage(message: string): Promise<string> {
+  const resp = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message }),
+  });
+  if (!resp.ok) throw new Error("Chat request failed");
+  const data = await resp.json();
+  return data.reply;
+}
+
 export async function fetchPrescriptionTrace(prescriptionId: string): Promise<PrescriptionTrace> {
   const [intake, validation, eligibility, priorAuth, review, shipping, pipeline, audit] = await Promise.all([
     apiGet<Record<string, unknown>>(`/api/intake/${prescriptionId}`),
