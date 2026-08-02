@@ -13,7 +13,7 @@ End-to-end speciality pharmacy platform: prescription intake → validation → 
 | 5 | Eligibility + Prior Auth | 8005, 8006 | Complete |
 | 6 | Review + Shipping | 8007, 8008 | Complete |
 | 7 | Pipeline Coordinator | 8009 | Complete |
-| 8 | Pharmacist UI | 3000 | Complete |
+| 8 | Pharmacist UI | 3000 | Complete (includes Pipeline Dashboard at `/dashboard`) |
 | 9 | Pharmacy MCP (copilot) | 8011 | Complete |
 
 Mocks: PBM (8101), CRM (8104). Observability: Prometheus + Grafana.
@@ -25,8 +25,12 @@ Mocks: PBM (8101), CRM (8104). Observability: Prometheus + Grafana.
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
-# Full stack (Docker)
-make up
+# Full stack — pick one:
+make up         # requires Docker Desktop
+make up-local   # no Docker; starts all services via uvicorn
+
+# Stop local stack (when using up-local)
+make down-local
 
 # Run all tests (47 tests including full pipeline E2E)
 make test
@@ -70,6 +74,14 @@ See `Makefile` for all run targets.
 | Provider API key | `dev-provider-key` |
 | Service API key | `dev-service-key` |
 | Pharmacist login | `pharmacist` / `pharmacist` |
+
+## MCP copilot (Phase 9)
+
+Connect Cursor to the pharmacy MCP server for read-only pipeline queries in chat:
+
+1. `make up-local` — start backend services
+2. Enable the **pharmacy** MCP server in Cursor (configured via `.cursor/mcp.json`)
+3. See [docs/MCP_SETUP.md](docs/MCP_SETUP.md) for tools and example prompts
 
 ## Documentation
 

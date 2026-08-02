@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import LoginPage from "./pages/LoginPage";
 import QueuePage from "./pages/QueuePage";
 import DetailPage from "./pages/DetailPage";
+import DashboardPage from "./pages/DashboardPage";
 import "./styles.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
@@ -12,6 +13,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       <Routes>
         <Route path="/" element={<LoginPage />} />
         <Route path="/queue" element={<QueuePage />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/dashboard/:id" element={<DashboardPage />} />
         <Route path="/review/:id" element={<DetailPage />} />
       </Routes>
     </BrowserRouter>

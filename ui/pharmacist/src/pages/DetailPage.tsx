@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import NavBar from "../components/NavBar";
 import { ReviewTask, approveReview, fetchReview, rejectReview, getToken } from "../api";
 
 export default function DetailPage() {
@@ -39,6 +40,10 @@ export default function DetailPage() {
 
   return (
     <div className="page">
+      <NavBar />
+      <p>
+        <Link to={`/dashboard/${id}`}>View full pipeline trace</Link>
+      </p>
       <h1>Review {task.drug_name}</h1>
       <p>Patient: {task.patient_last_name}</p>
       <pre>{JSON.stringify(task.evidence_snapshot, null, 2)}</pre>

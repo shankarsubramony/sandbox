@@ -13,5 +13,7 @@ venv/
 .coverage
 htmlcov/
 data/
+.local-stack/
+node_modules/
 *.log
 .DS_Store
