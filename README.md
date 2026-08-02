@@ -13,7 +13,7 @@ End-to-end speciality pharmacy platform: prescription intake → validation → 
 | 5 | Eligibility + Prior Auth | 8005, 8006 | Complete |
 | 6 | Review + Shipping | 8007, 8008 | Complete |
 | 7 | Pipeline Coordinator | 8009 | Complete |
-| 8 | Pharmacist UI | 3000 | Complete (includes Pipeline Dashboard at `/dashboard`) |
+| 8 | Pharmacist UI | 3000 | Complete (dashboard, **copilot chat** at `/chat`) |
 | 9 | Pharmacy MCP (copilot) | 8011 | Complete |
 
 Mocks: PBM (8101), CRM (8104). Observability: Prometheus + Grafana.

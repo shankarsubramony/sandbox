@@ -91,7 +91,7 @@ run-coordinator:
 
 run-mcp:
 	PYTHONPATH=.:libs:services/pharmacy-mcp SERVICES_CONFIG=./config/services.json PROVIDER_API_KEYS=dev-provider-key SERVICE_API_KEYS=dev-service-key \
-		.venv/bin/python services/pharmacy-mcp/app/main.py
+		.venv/bin/uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8011 --app-dir services/pharmacy-mcp
 
 run-ui:
 	cd ui/pharmacist && npm install && npm run dev

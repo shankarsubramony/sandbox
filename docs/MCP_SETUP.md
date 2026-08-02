@@ -14,6 +14,10 @@ make up-local    # or make up with Docker
 
 This repo includes `.cursor/mcp.json` preconfigured for stdio transport.
 
+## UI chatbot
+
+Open http://127.0.0.1:3000/chat after login for a natural-language copilot in the browser (same read-only data as MCP).
+
 1. Ensure `make install` has been run (`.venv` exists)
 2. Start the backend: `make up-local`
 3. In Cursor: **Settings → MCP** — the `pharmacy` server should appear
